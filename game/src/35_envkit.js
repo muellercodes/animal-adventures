@@ -712,8 +712,8 @@ vec3 envBase() {
     const lit = o.cards && !o.basic && !o.std;
     if (vtx || two) {
       const sig = sigOf(o, two);
-      m.onBeforeCompile = (sh) => { if (vtx) patchVertex(sh, o); if (o.glow) patchGlow(sh, o); if (two) noFlip(sh); if (lit) translucent(sh); };
-      m.customProgramCacheKey = () => 'envmat-' + sig;
+      m.onBeforeCompile = (sh) => { if (vtx) patchVertex(sh, o); if (o.glow) patchGlow(sh, o); if (two) noFlip(sh); if (lit) translucent(sh); if (o.keepGreen) keepGreen(sh); };
+      m.customProgramCacheKey = () => 'envmat-' + sig + (o.keepGreen ? '|kg' : '');
     }
     matCache[key] = m;
     return m;
@@ -724,10 +724,26 @@ vec3 envBase() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
   {
-    float envBack = pow(max(dot(-geometry.viewDir, directionalLights[0].direction), 0.0), 3.0);
-    float envOut = smoothstep(0.02, 0.14, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
-    reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.15, 1.1, 0.7) * envBack * envOut * 0.9;
+    float envBack = pow(max(dot(-geometry.viewDir, directionalLights[0].direction), 0.0), 8.0);
+    float envOut = smoothstep(0.03, 0.16, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+    reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.95, 1.0, 0.5) * envBack * envOut * 0.4 * (1.0 - vEnvCore);
+    // the solid core is the deep shade inside the crown: little direct sun reaches it
+    reflectedLight.directDiffuse *= 1.0 - vEnvCore * 0.45;
   }
+  #endif`).replace('void main() {', 'varying float vEnvCore;\nvoid main() {');
+  }
+  /* round 19 (o.keepGreen): only the gray parts of the picture take the vertex color (the petals of the flower bed
+     cards); the colored parts (the green leaves drawn with them) keep their own color */
+  function keepGreen(sh) {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `
+  #if defined( USE_COLOR ) && defined( USE_MAP )
+  {
+    vec3 tx = diffuseColor.rgb;
+    float envSat = (max(tx.r, max(tx.g, tx.b)) - min(tx.r, min(tx.g, tx.b))) / max(max(tx.r, max(tx.g, tx.b)), 1e-3);
+    diffuseColor.rgb *= mix(vColor, vec3(1.0), smoothstep(0.22, 0.4, envSat));
+  }
+  #else
+  #include <color_fragment>
   #endif`);
   }
   /* depth material for shadows of alpha cut foliage (mesh.customDepthMaterial) */
@@ -749,6 +765,12 @@ vec3 envBase() {
   #if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
     normal = normalize( vNormal );
     geometryNormal = normal;
+  #endif`)
+      // round 19: the back of a thin leaf (whose normal now faces away from the eye) must not shine: a glossy
+      // material gave it a white glare against the sun (the leafy foods: lettuce, grass, carrot tops, twigs)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  #ifdef DOUBLE_SIDED
+    if ( ! gl_FrontFacing ) roughnessFactor = 1.0;
   #endif`);
   }
   const GLSL_HASH = `
@@ -826,6 +848,8 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
   }`);
     }
     if (o.cards) {
+      // (round 19: vEnvCore is 1 on the solid core under the cards, for the leaves' lighting in translucent())
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vEnvCore;\nvoid main() {\n  vEnvCore = (card.x == 0.0 && card.y == 0.0) ? 1.0 : 0.0;');
       // spread the card corners in view space so each leaf card faces the camera (or the sun in the shadow pass)
       sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
   vec4 mvPosition = vec4(transformed, 1.0);
@@ -1568,7 +1592,7 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     const R = 4.4, cy = h - 2.4;
     const clumps = [{ x: top.x, y: cy, z: top.z, r: R * 0.8, sx: 1.15, sy: 0.6, sz: 1.15, amp: 0.2, fq: 0.9, off: r() * 50, detail: 2 }];
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + r(); clumps.push({ x: top.x + Math.cos(a) * 1.6, y: cy + 1.3, z: top.z + Math.sin(a) * 1.6, r: 1.6, sx: 1.2, sy: 0.8, sz: 1.2, amp: 0.2, fq: 1.2, off: r() * 50, detail: 1 }); }
-    const lightG = L(0x9cbc4c), midG = L(0x6a8e30), darkG = L(0x34521a);
+    const lightG = L(0x8aa64e), midG = L(0x5e7e32), darkG = L(0x2e4a1c);   // (round 19: less lime, a little silvery)
     const domeC = new V3(top.x, cy, top.z);
     const leaves = crown(clumps, { center: domeC, radii: { x: R, y: 2.0, z: R }, dark: darkG, mid: midG, light: lightG, seed: 77 + v, cards: { count: 230, size: 1.55 } });
     // hanging curtains: strips from the dome surface down toward the ground, facing outward;
@@ -2037,8 +2061,227 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     return { parts: [{ geometry: merge([stem, petals, eye]), material: mat('flower', { side: THREE.DoubleSide, tinted: true, sway: 3.0, flutter: 0.004 }), castShadow: false }], radius: 0 };
   }
 
-  const PROPS = { birch: makeBirch, maple: makeMaple, willow: makeWillow, giant: makeGiant, pumpkin: makePumpkin, cornstalk: makeCornstalk, oak: makeOak, apple: makeApple, pine: makePine, palm: makePalm, dead: makeDead, bush: makeBush, rock: makeRock, fern: makeFern, bigleaf: makeBigleaf, mushroom: makeMushroom, cattail: makeCattail, lily: makeLily, hay: makeHay, puff: makePuff, stump: makeStump, log: makeLog, flower: makeFlower };
-  const VARIANTS = { oak: 3, apple: 2, pine: 3, palm: 2, dead: 2, bush: 3, rock: 3, puff: 4, lily: 2, birch: 2, maple: 3, willow: 2, giant: 1, pumpkin: 3 };
+  /* ============================================================
+     round 19: wildflowers that look like the real ones, for the fields of the Land and the Meadow: oxeye daisies,
+     dandelions (with a seed clock), buttercups, clover (white, or pink red clover) and lupines. Each plant is a few
+     small cards cut from one picture of the flower heads and leaves (alpha cut, 512 x 384), on thin stems, about 20 to
+     40 triangles. The cells: 0 daisy, 1 dandelion, 2 buttercup (seen from above), 3 seed clock, 4 red clover head,
+     5 lupine spike (light, tinted per plant), 6 clover leaves, 7 white clover head and stem green, 8 dandelion leaf,
+     9 narrow leaf, 10 lupine leaf.
+     ============================================================ */
+  const WF_C = 4, WF_R = 3;
+  const wfUV = (k, x0 = 0, y0 = 0, x1 = 1, y1 = 1) => { const c = k % WF_C, rw = Math.floor(k / WF_C); return [(c + x0) / WF_C, 1 - (rw + y1) / WF_R, (c + x1) / WF_C, 1 - (rw + y0) / WF_R]; };
+  TX.wild = () => canvasTex('wildflowers19', 512, 384, (c, w, h, r) => {
+    c.clearRect(0, 0, w, h);
+    const Q = 128, O = (k) => [(k % WF_C) * Q, Math.floor(k / WF_C) * Q];
+    const rgb = (R, G, B, a = 1) => `rgba(${R | 0},${G | 0},${B | 0},${a})`;
+    const ell = (x, y, rx, ry, a, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), a, 0, TAU); c.fill(); };
+    // 0 oxeye daisy from above: a ring of narrow white rays, gray toward the base, a domed golden disc
+    { const [ox, oy] = O(0), cx = ox + 64, cy = oy + 64;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * TAU + (r() - 0.5) * 0.12, len = 26 + r() * 6, rr = 14 + len / 2;
+        const g = c.createLinearGradient(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12, cx + Math.cos(a) * (14 + len), cy + Math.sin(a) * (14 + len));
+        g.addColorStop(0, rgb(196, 196, 186)); g.addColorStop(0.35, rgb(246, 246, 240)); g.addColorStop(1, rgb(252, 252, 248));
+        ell(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, len / 2, 4.2 + r() * 1.2, a, g);
+        c.strokeStyle = rgb(210, 210, 200, 0.6); c.lineWidth = 0.6; c.beginPath(); c.moveTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16); c.lineTo(cx + Math.cos(a) * (rr + len * 0.35), cy + Math.sin(a) * (rr + len * 0.35)); c.stroke();
+      }
+      const g = c.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, 15); g.addColorStop(0, rgb(250, 206, 60)); g.addColorStop(0.7, rgb(226, 160, 20)); g.addColorStop(1, rgb(170, 110, 10));
+      ell(cx, cy, 15, 15, 0, g);
+      for (let i = 0; i < 70; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 13; ell(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1, 1, 0, rgb(160, 100, 10, 0.6)); }
+    }
+    // 1 dandelion from above: many strap shaped florets in rings, longest outside, deeper orange in the middle
+    { const [ox, oy] = O(1), cx = ox + 64, cy = oy + 64;
+      for (let ring = 0; ring < 6; ring++) {
+        const R = 50 - ring * 8, n = 46 - ring * 5;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + ring * 0.37 + r() * 0.1, len = 12 + r() * 6, d = R - len / 2, k = ring / 6;
+          ell(cx + Math.cos(a) * d, cy + Math.sin(a) * d, len / 2, 2.6, a, rgb(250 - k * 10, 210 - k * 50, 40 - k * 20));
+          ell(cx + Math.cos(a) * (d - len * 0.2), cy + Math.sin(a) * (d - len * 0.2), len * 0.25, 1.2, a, rgb(200, 140, 10, 0.4));
+        }
+      }
+      ell(cx, cy, 7, 7, 0, rgb(214, 130, 12));
+    }
+    // 2 buttercup from above: five broad glossy overlapping petals, a green knob ringed with stamens
+    { const [ox, oy] = O(2), cx = ox + 64, cy = oy + 64;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU - Math.PI / 2;
+        const g = c.createRadialGradient(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20, 2, cx + Math.cos(a) * 24, cy + Math.sin(a) * 24, 32);
+        g.addColorStop(0, rgb(255, 238, 90)); g.addColorStop(0.5, rgb(246, 206, 16)); g.addColorStop(1, rgb(212, 160, 0));
+        ell(cx + Math.cos(a) * 26, cy + Math.sin(a) * 26, 27, 24, a, g);
+        ell(cx + Math.cos(a) * 19 - 3, cy + Math.sin(a) * 19 - 3, 9, 5, a, rgb(255, 250, 200, 0.55));
+      }
+      ell(cx, cy, 10, 10, 0, rgb(150, 160, 50));
+      for (let i = 0; i < 40; i++) { const a = r() * TAU, d = 9 + r() * 6; ell(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.6, 1.6, 0, rgb(250, 200, 30)); }
+    }
+    // 3 dandelion seed clock: a ball of fine white parachutes
+    { const [ox, oy] = O(3), cx = ox + 64, cy = oy + 64;
+      c.lineCap = 'round';
+      for (let i = 0; i < 260; i++) {
+        const a = r() * TAU, z = r() * 2 - 1, d = 46 * Math.sqrt(1 - z * z) * (0.85 + r() * 0.15), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+        c.strokeStyle = rgb(236, 236, 232, 0.55); c.lineWidth = 0.7; c.beginPath(); c.moveTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6); c.lineTo(x, y); c.stroke();
+        ell(x, y, 2.4, 2.4, 0, rgb(250, 250, 246, 0.7));
+      }
+      ell(cx, cy, 6, 6, 0, rgb(140, 110, 70));
+    }
+    // 4 red clover head from the side: a round head of pink purple tubes, paler tips, two leaves under it
+    { const [ox, oy] = O(4), cx = ox + 64, cy = oy + 60;
+      for (let i = 0; i < 150; i++) {
+        const a = -Math.PI * r(), d = Math.sqrt(r()) * 36, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 1.15 + 10;
+        ell(x, y, 2.4, 6, a + Math.PI / 2, rgb(190 + r() * 30, 70 + r() * 30, 130 + r() * 30));
+        ell(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 1.6, 2.4, a + Math.PI / 2, rgb(240, 170, 210, 0.8));
+      }
+      for (let i = 0; i < 40; i++) { const a = Math.PI * r(), d = 20 + r() * 14; ell(cx + Math.cos(a) * d, cy + 10 + Math.sin(a) * 8, 2.4, 5, a, rgb(170, 60, 110)); }
+      for (const sd of [-1, 1]) ell(cx + sd * 22, cy + 34, 18, 7, sd * 0.35, rgb(70, 112, 50));
+    }
+    // 5 lupine spike from the side: whorls of pea flowers up a tapering spike, light (tinted per plant), green buds on top
+    { const [ox, oy] = O(5), cx = ox + 64;
+      for (let y = 122; y > 8; y -= 4.2) {
+        const t = (122 - y) / 114, R = 22 * (1 - t * 0.85) + 3, bud = t > 0.78;
+        for (const sd of [-1, 0, 1]) {
+          const x = cx + sd * R * (0.65 + r() * 0.3), yy = oy + y + (r() - 0.5) * 2;
+          if (bud) { ell(x * 0.6 + cx * 0.4, yy, 3, 3.6, 0, rgb(150, 170, 120)); continue; }
+          ell(x, yy, 6.2, 4.6, sd * 0.4, rgb(214, 204, 236));
+          ell(x - sd * 2, yy - 2.4, 4.4, 3.2, sd * 0.4, rgb(248, 246, 252));
+        }
+      }
+      c.strokeStyle = rgb(90, 120, 70); c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, oy + 127); c.lineTo(cx, oy + 100); c.stroke();
+    }
+    // 6 white clover leaves from above: three rounded leaflets with the pale chevron
+    { const [ox, oy] = O(6), cx = ox + 64, cy = oy + 64;
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * TAU - Math.PI / 2, lx = cx + Math.cos(a) * 26, ly = cy + Math.sin(a) * 26;
+        for (const sd of [-1, 1]) ell(lx + Math.cos(a + sd * 1.57) * 8, ly + Math.sin(a + sd * 1.57) * 8, 18, 16, a + sd * 0.25, rgb(58, 108, 42));
+        c.strokeStyle = rgb(170, 200, 150, 0.85); c.lineWidth = 2.2; c.beginPath();
+        c.moveTo(lx + Math.cos(a + 2.2) * 12, ly + Math.sin(a + 2.2) * 12); c.lineTo(lx + Math.cos(a) * 4, ly + Math.sin(a) * 4); c.lineTo(lx + Math.cos(a - 2.2) * 12, ly + Math.sin(a - 2.2) * 12); c.stroke();
+        c.strokeStyle = rgb(40, 80, 30, 0.6); c.lineWidth = 1; c.beginPath(); c.moveTo(cx, cy); c.lineTo(lx + Math.cos(a) * 20, ly + Math.sin(a) * 20); c.stroke();
+      }
+    }
+    // 7 white clover head from the side (top half) over plain stem green (bottom part)
+    { const [ox, oy] = O(7), cx = ox + 64, cy = oy + 34;
+      for (let i = 0; i < 120; i++) {
+        const a = -Math.PI * 1.1 * r() + 0.05, d = Math.sqrt(r()) * 26, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 1.05 + 6;
+        ell(x, y, 2, 5, a + Math.PI / 2, rgb(236, 232, 220)); ell(x - Math.cos(a) * 3, y - Math.sin(a) * 3, 1.4, 2.6, a + Math.PI / 2, rgb(220, 196, 190, 0.8));
+      }
+      const g = c.createLinearGradient(ox, 0, ox + Q, 0); g.addColorStop(0, rgb(56, 92, 40)); g.addColorStop(0.5, rgb(84, 122, 58)); g.addColorStop(1, rgb(56, 92, 40));
+      c.fillStyle = g; c.fillRect(ox, oy + 72, Q, 56);
+    }
+    // 8 dandelion leaf: long, with backward pointing teeth, a pale midrib (base at the bottom)
+    { const [ox, oy] = O(8), cx = ox + 64, pts = [];
+      for (let k = 0; k <= 9; k++) { const t = k / 9; pts.push([oy + 126 - t * 118, 22 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.9) + 2, k % 2 ? 0.45 : 1]); }
+      c.fillStyle = rgb(58, 104, 40); c.beginPath(); c.moveTo(cx, oy + 126);
+      for (const [y, wd, f] of pts) c.lineTo(cx + wd * f, y);
+      for (const [y, wd, f] of pts.slice().reverse()) c.lineTo(cx - wd * f, y + 3);
+      c.closePath(); c.fill();
+      c.strokeStyle = rgb(150, 180, 110); c.lineWidth = 2.4; c.beginPath(); c.moveTo(cx, oy + 126); c.lineTo(cx, oy + 14); c.stroke();
+    }
+    // 9 narrow leaf (daisies, buttercups): lance shaped with a midrib
+    { const [ox, oy] = O(9), cx = ox + 64;
+      const g = c.createLinearGradient(cx - 16, 0, cx + 16, 0); g.addColorStop(0, rgb(50, 92, 36)); g.addColorStop(0.5, rgb(80, 128, 54)); g.addColorStop(1, rgb(44, 84, 32));
+      c.fillStyle = g; c.beginPath(); c.moveTo(cx, oy + 126); c.quadraticCurveTo(cx + 34, oy + 70, cx, oy + 6); c.quadraticCurveTo(cx - 34, oy + 70, cx, oy + 126); c.fill();
+      c.strokeStyle = rgb(130, 165, 100); c.lineWidth = 1.6; c.beginPath(); c.moveTo(cx, oy + 124); c.lineTo(cx, oy + 14); c.stroke();
+    }
+    // 10 lupine leaf from above: a fan of nine narrow leaflets
+    { const [ox, oy] = O(10), cx = ox + 64, cy = oy + 64;
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU + r() * 0.1;
+        ell(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, 28, 7.5, a, rgb(58 + r() * 14, 100 + r() * 16, 50));
+        c.strokeStyle = rgb(120, 150, 100, 0.8); c.lineWidth = 1; c.beginPath(); c.moveTo(cx + Math.cos(a) * 5, cy + Math.sin(a) * 5); c.lineTo(cx + Math.cos(a) * 54, cy + Math.sin(a) * 54); c.stroke();
+      }
+      ell(cx, cy, 4, 4, 0, rgb(60, 90, 50));
+    }
+  }, { clamp: true, srgb: true });
+  function makeWild(v) {
+    const r = rng(19190 + v * 17), S = soup(), T = soup();   // S: stems and leaves (not tinted), T: flower heads (tinted)
+    const up = new V3(0, 1, 0), stemUV = wfUV(7, 0.4, 0.7, 0.6, 0.95);
+    const col = (k) => [k, k, k];
+    const at = (x, y, z) => new V3(x, y, z);
+    // a card: corners around center p, spanned by unit vectors e1, e2 (half sizes a, b), uv rect q
+    const card = (D, p, e1, e2, a, b, q, c0, c1 = c0) => D.quad(
+      p.clone().addScaledVector(e1, -a).addScaledVector(e2, -b), p.clone().addScaledVector(e1, a).addScaledVector(e2, -b),
+      p.clone().addScaledVector(e1, a).addScaledVector(e2, b), p.clone().addScaledVector(e1, -a).addScaledVector(e2, b),
+      c0, c0, c1, c1, [q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]);
+    // a stem from base through mid to top: a thin strip facing a random way
+    const stem = (base, mid, top, wd = 0.0035) => {
+      const a = r() * Math.PI, sd = new V3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(wd), pts = [base, mid, top];
+      for (let i = 0; i < 2; i++) S.quad(pts[i].clone().sub(sd), pts[i].clone().add(sd), pts[i + 1].clone().add(sd), pts[i + 1].clone().sub(sd), col(0.8), col(0.8), col(1), col(1), [stemUV[0], stemUV[1]], [stemUV[2], stemUV[1]], [stemUV[2], stemUV[3]], [stemUV[0], stemUV[3]]);
+    };
+    // a flat head (seen from above) at p, tilted a little to one side
+    const flatHead = (D, p, size, k, tilt) => {
+      const ta = r() * TAU, n = new V3(Math.cos(ta) * Math.sin(tilt), Math.cos(tilt), Math.sin(ta) * Math.sin(tilt));
+      const e1 = new V3(1, 0, 0).cross(n).normalize(), e2 = n.clone().cross(e1).normalize();
+      const rot = r() * TAU, c1 = e1.clone().multiplyScalar(Math.cos(rot)).addScaledVector(e2, Math.sin(rot)), c2 = n.clone().cross(c1).normalize();
+      card(D, p, c1, c2, size / 2, size / 2, wfUV(k), col(1));
+    };
+    // a head seen from the side: two crossed upright cards
+    const sideHead = (D, p, wd, ht, q) => { const a = r() * Math.PI; for (let i = 0; i < 2; i++) { const e = new V3(Math.cos(a + i * Math.PI / 2), 0, Math.sin(a + i * Math.PI / 2)); card(D, p, e, up, wd / 2, ht / 2, q, col(0.85), col(1)); } };
+    // a leaf lying out from the base at angle a, rising by lift radians
+    const leaf = (base, a, len, wd, lift, k) => {
+      const out = new V3(Math.cos(a) * Math.cos(lift), Math.sin(lift), Math.sin(a) * Math.cos(lift)), sd = new V3(-Math.sin(a), 0, Math.cos(a));
+      card(S, base.clone().addScaledVector(out, len / 2), sd, out, wd / 2, len / 2, wfUV(k), col(0.75), col(1));
+    };
+    // a leaf held flat-ish at p, facing up tilted by tl toward angle a
+    const flatLeaf = (p, a, tl, size, k, shade) => {
+      const n = new V3(Math.cos(a) * Math.sin(tl), Math.cos(tl), Math.sin(a) * Math.sin(tl)), e1 = new V3(-Math.sin(a), 0, Math.cos(a)), e2 = n.clone().cross(e1).normalize();
+      card(S, p, e1, e2, size / 2, size / 2, wfUV(k), col(shade));
+    };
+    if (v === 0) {
+      // oxeye daisies: three stems from one clump, narrow leaves at the base
+      for (let i = 0; i < 3; i++) {
+        const a = r() * TAU, d = 0.02 + r() * 0.04, bx = Math.cos(a) * d, bz = Math.sin(a) * d, hh = 0.26 + r() * 0.16;
+        const top = at(bx + (r() - 0.5) * 0.06, hh, bz + (r() - 0.5) * 0.06);
+        stem(at(bx, 0, bz), at(bx + (top.x - bx) * 0.3, hh * 0.5, bz + (top.z - bz) * 0.3), top);
+        flatHead(T, top.clone().add(at(0, 0.004, 0)), 0.05 + r() * 0.012, 0, 0.25 + r() * 0.35);
+      }
+      for (let i = 0; i < 5; i++) leaf(at(0, 0, 0), r() * TAU, 0.08 + r() * 0.04, 0.018, 0.5 + r() * 0.5, 9);
+    } else if (v === 1) {
+      // dandelion: a flat rosette of toothed leaves, two flowers and a seed clock on a taller stem
+      for (let i = 0; i < 6; i++) leaf(at(0, 0.005, 0), (i / 6) * TAU + r() * 0.5, 0.13 + r() * 0.06, 0.045, 0.12 + r() * 0.2, 8);
+      for (let i = 0; i < 2; i++) {
+        const a = r() * TAU, hh = 0.1 + r() * 0.08, top = at(Math.cos(a) * 0.04, hh, Math.sin(a) * 0.04);
+        stem(at(0, 0, 0), at(top.x * 0.5, hh * 0.55, top.z * 0.5), top, 0.003);
+        flatHead(T, top.clone().add(at(0, 0.004, 0)), 0.042 + r() * 0.008, 1, 0.2 + r() * 0.3);
+      }
+      const ct = at((r() - 0.5) * 0.05, 0.24 + r() * 0.06, (r() - 0.5) * 0.05);
+      stem(at(0, 0, 0), at(ct.x * 0.5, ct.y * 0.5, ct.z * 0.5), ct, 0.0028);
+      sideHead(T, ct.clone().add(at(0, 0.012, 0)), 0.05, 0.05, wfUV(3));
+    } else if (v === 2) {
+      // buttercups: a branching stem with three cupped flowers, lobed leaves low down
+      const hh = 0.34 + r() * 0.1, fork = at((r() - 0.5) * 0.03, hh * 0.6, (r() - 0.5) * 0.03);
+      stem(at(0, 0, 0), at(fork.x * 0.5, hh * 0.3, fork.z * 0.5), fork);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * TAU + r(), top = at(fork.x + Math.cos(a) * (0.04 + r() * 0.04), hh * (0.8 + r() * 0.25), fork.z + Math.sin(a) * (0.04 + r() * 0.04));
+        stem(fork, fork.clone().lerp(top, 0.5).add(at(0, 0.01, 0)), top, 0.0025);
+        flatHead(T, top.clone().add(at(0, 0.004, 0)), 0.028 + r() * 0.006, 2, 0.2 + r() * 0.4);
+      }
+      for (let i = 0; i < 3; i++) { const a = r() * TAU; flatLeaf(at(Math.cos(a) * 0.04, 0.05 + r() * 0.04, Math.sin(a) * 0.04), a, 0.3 + r() * 0.3, 0.06, 10, 0.8); }
+    } else if (v === 3) {
+      // clover: a low patch of three part leaves and round flower heads (white, or pink for red clover: the tint)
+      for (let i = 0; i < 9; i++) {
+        const a = r() * TAU, d = Math.sqrt(r()) * 0.1, y = 0.025 + r() * 0.045;
+        flatLeaf(at(Math.cos(a) * d, y, Math.sin(a) * d), r() * TAU, r() * 0.4, 0.032 + r() * 0.014, 6, 0.7 + y * 4);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = r() * TAU, d = r() * 0.08, top = at(Math.cos(a) * d, 0.09 + r() * 0.06, Math.sin(a) * d);
+        stem(at(top.x * 0.8, 0, top.z * 0.8), at(top.x, top.y * 0.5, top.z), top, 0.002);
+        sideHead(T, top.clone().add(at(0, 0.006, 0)), 0.024, 0.024, wfUV(7, 0.25, 0.02, 0.75, 0.52));
+      }
+    } else {
+      // lupines: two or three tall spikes of pea flowers over a ring of fan shaped leaves
+      const n = 2 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) {
+        const a = r() * TAU, d = 0.03 + r() * 0.05, bx = Math.cos(a) * d, bz = Math.sin(a) * d, hh = 0.34 + r() * 0.16, sh = 0.2 + r() * 0.08;
+        const top = at(bx + (r() - 0.5) * 0.04, hh, bz + (r() - 0.5) * 0.04);
+        stem(at(bx, 0, bz), at(bx, hh * 0.5, bz), top, 0.004);
+        sideHead(T, top.clone().add(at(0, sh / 2 - 0.02, 0)), 0.075, sh, wfUV(5));
+      }
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + r() * 0.4, d = 0.05 + r() * 0.05, y = 0.08 + r() * 0.12; flatLeaf(at(Math.cos(a) * d, y, Math.sin(a) * d), a, 0.15 + r() * 0.3, 0.09, 10, 0.75 + y); }
+    }
+    const g = merge([setTint(upNormals(S.geo(false), 0.6), 0), setTint(upNormals(T.geo(false), 0.75), 1)]);
+    return { parts: [{ geometry: g, material: mat('wildflower', { map: TX.wild(), alphaTest: 0.5, side: THREE.DoubleSide, tinted: true, sway: 3.0, flutter: 0.004 }), castShadow: false }], radius: 0 };
+  }
+
+  const PROPS = { birch: makeBirch, maple: makeMaple, willow: makeWillow, giant: makeGiant, pumpkin: makePumpkin, cornstalk: makeCornstalk, oak: makeOak, apple: makeApple, pine: makePine, palm: makePalm, dead: makeDead, bush: makeBush, rock: makeRock, fern: makeFern, bigleaf: makeBigleaf, mushroom: makeMushroom, cattail: makeCattail, lily: makeLily, hay: makeHay, puff: makePuff, stump: makeStump, log: makeLog, flower: makeFlower, wild: makeWild };
+  const VARIANTS = { oak: 3, apple: 2, pine: 3, palm: 2, dead: 2, bush: 3, rock: 3, puff: 4, lily: 2, birch: 2, maple: 3, willow: 2, giant: 1, pumpkin: 3, wild: 5 };
   const propCache = {};
   function prop(type, variant = 0) {
     const make = PROPS[type];
@@ -3601,6 +3844,30 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     return out;
   }
 
+  /* round 19: fine short grass for close to the viewer, between the clumps: a patch about a unit across of twenty
+     thin blades, each a single long triangle leaning its own way, so the ground near you is covered in grass instead
+     of showing flat green between the clumps (it uses the grass material and its wind) */
+  const fineGeo = {};
+  function grassFine(dry = false) {
+    if (fineGeo[dry]) return fineGeo[dry];
+    const S = soup(), r = rng(1919);
+    const baseC = dry ? L(0x6a5a3a) : L(0x1c3c12), tipC = dry ? L(0xe0d0a0) : L(0x7aa646);
+    for (let b = 0; b < 20; b++) {
+      const a = r() * TAU, d = Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const h = 0.45 + r() * 0.55, la = r() * TAU, lean = 0.12 + r() * 0.4, w = 0.035 + r() * 0.025;
+      const side = new V3(-Math.sin(la), 0, Math.cos(la));
+      const tip = new V3(x + Math.cos(la) * lean * h, h * (1 - 0.15 * lean), z + Math.sin(la) * lean * h);
+      const t = r();
+      const tc = t < 0.1 ? mixc(tipC, L(0x9a8a4a), 0.8) : t < 0.4 ? mixc(tipC, L(0x9aae4e), 0.5) : t < 0.6 ? mixc(tipC, L(0x4f7a46), 0.5) : tipC;
+      S.tri(new V3(x - side.x * w, 0, z - side.z * w), new V3(x + side.x * w, 0, z + side.z * w), tip, baseC, baseC, tc, [0, 0], [1, 0], [0.5, 1]);
+    }
+    const g = S.geo(false);
+    const N = g.attributes.normal.array, P = g.attributes.position.array;
+    for (let i = 0; i < N.length; i += 3) { const nx = N[i] * 0.25 + P[i] * 0.1, nz = N[i + 2] * 0.25 + P[i + 2] * 0.1, l = Math.hypot(nx, 1, nz); N[i] = nx / l; N[i + 1] = 1 / l; N[i + 2] = nz / l; }
+    g.computeBoundingSphere(); g.boundingSphere.radius = 1.6;
+    return (fineGeo[dry] = g);
+  }
+
   /* ============================================================
      Water
      ============================================================ */
@@ -4092,14 +4359,14 @@ void main() {
       for (let i = 0; i < nt; i++) { const x = w * (0.5 + (r() - 0.5) * span * 0.6), rr = h * (0.17 + r() * 0.08); blobs.push([x, Math.max(top + rr, base - rr * (1.5 + r() * 0.8)), rr]); }
       const D = new Float32Array(w * h), S = 1 / h;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        let f = 0;
+        let f = -9;
         for (const [bx, by, rr] of blobs) { const dx = (x - bx) / rr, dy = (y - by) / (rr * 0.9), d = 1 - Math.sqrt(dx * dx + dy * dy); if (d > f) f = d; }
-        if (f < -0.2) { D[y * w + x] = -1; continue; }
+        if (f < -0.1) { D[y * w + x] = -1; continue; }
         // billows: big lumps and small cauliflower detail, more on the upper side; the base stays flat. The noise
         // only reaches a little past the heap, so no stray bits float off on their own
         const up = clamp((base - y) / (base - top), 0, 1), fb = f;
         f += fbm(x * S * 4.2 + k * 13.7, y * S * 4.2, k * 3.1, 3) * (0.2 + 0.18 * up) + fbm(x * S * 13 + 5.3, y * S * 13 - k, k * 7.7, 2) * (0.05 + 0.08 * up);
-        f = Math.min(f, fb + 0.12) * smooth(0, 1, (base - y) / (h * 0.05) + 0.15);
+        f = Math.min(f, fb + 0.08) * smooth(0, 1, (base - y) / (h * 0.05) + 0.15);
         D[y * w + x] = f;
       }
       const img = c.createImageData(w, h), dat = img.data;
@@ -4137,7 +4404,7 @@ void main() {
       const cloud = new THREE.Group();
       cloud.position.set(Math.cos(a) * d, height + (r() - 0.5) * height * 0.25, Math.sin(a) * d);
       // round 19: one sprite per cloud, from small fair weather puffs to big heaps, five different ones
-      const size = 40 + Math.pow(r(), 1.4) * 80;
+      const size = 55 + Math.pow(r(), 1.3) * 95;
       const m = new THREE.SpriteMaterial({ map: cumulusTexture(i % 5), transparent: true, depthWrite: false, fog: false, color: 0xffffff, opacity: 0.95 });
       const sp = new THREE.Sprite(m);
       sp.scale.set(size * 2.1, size * 1.05 * (0.85 + r() * 0.3), 1);
@@ -5115,7 +5382,7 @@ void main() {
 
   function foodGrass() {
     const S = soup(), r = rng(57);
-    const baseC = L(0x1e5a12), tipC = L(0x6ccc2a);
+    const baseC = L(0x1e5a12), tipC = L(0x6aa83a);   // (round 19: a natural green, it was lime)
     for (let b = 0; b < 22; b++) {
       const a = r() * TAU, off = r() * 0.04;
       const ox = Math.cos(a) * off, oz = Math.sin(a) * off;
@@ -7808,7 +8075,7 @@ void main() {`);
   };
   return {
     _k: KIT,
-    prop, barn, fence, garden, grass, water, waterUniforms, sky, clouds, cloudSea, rainbow, fireflies,
+    prop, barn, fence, garden, grass, grassFine, water, waterUniforms, sky, clouds, cloudSea, rainbow, fireflies,
     glowTexture, leafTexture, food, foodUpdate, addFood,
     wind: windU,
     get propTypes() { return Object.keys(PROPS); },
