@@ -175,11 +175,9 @@ const World = (() => {
   // drifts are (noise frequency), how much of the ground they cover (noise threshold), plant size, colors (the tint of
   // the flower heads: white or pink clover; purple, blue, pink or white lupines)
   const WILD_LAND = [
-    { v: 0, n: 7, f: 0.05, th: 0.08, s: [0.9, 1.25], cols: [[1, 1, 1], [0.96, 0.96, 0.92]] },
-    { v: 1, n: 3, f: 0.09, th: -0.3, s: [0.85, 1.2], cols: [[1, 1, 1]] },
-    { v: 2, n: 6, f: 0.06, th: 0.1, s: [0.9, 1.25], cols: [[1, 1, 1]] },
-    { v: 3, n: 8, f: 0.07, th: 0.0, s: [0.8, 1.3], cols: [[1, 1, 1], [1, 1, 1], [0.95, 0.5, 0.72]] },
-    { v: 4, n: 2, f: 0.035, th: 0.28, s: [1.0, 1.35], cols: [[0.3, 0.12, 0.75], [0.3, 0.12, 0.75], [0.2, 0.25, 0.85], [0.9, 0.3, 0.6], [0.95, 0.93, 0.97]] },
+    { v: 0, n: 8, f: 0.05, th: 0.05, s: [0.9, 1.25], cols: [[1, 1, 1]] },
+    { v: 1, n: 9, f: 0.08, th: -0.12, s: [0.8, 1.25], cols: [[1, 1, 1], [1, 1, 1], [0.95, 0.5, 0.72]] },
+    { v: 2, n: 2, f: 0.035, th: 0.28, s: [1.0, 1.35], cols: [[0.3, 0.12, 0.75], [0.3, 0.12, 0.75], [0.2, 0.25, 0.85], [0.9, 0.3, 0.6], [0.95, 0.93, 0.97]] },
   ];
   const DEFS = {
     land(seed) {
@@ -631,7 +629,7 @@ const World = (() => {
         flowersAt(x, z, h) { return h < 0.5 ? 0 : (0.35 + 0.65 * smooth((n3(x * 0.03, z * 0.03) + 0.1) / 0.4)) * smooth((pathD(x, z) - 0.7) / 0.8); },
         // round 19: real wildflowers, more of them than in the Land
         wildAt(x, z, h) { return h < 0.5 ? 0 : smooth((pathD(x, z) - 0.7) / 0.8); },
-        wild: WILD_LAND.map((o) => Object.assign({}, o, { n: Math.round(o.n * 1.7), th: o.th - 0.08 })),
+        wild: WILD_LAND.map((o) => Object.assign({}, o, { n: Math.round(o.n * 2.2), th: o.th - 0.15 })),
         build(w) {
           w.scatter({ type: 'giant', n: 1, sample: () => GIANT, gap: 20, spot: 'acorn', spotR: 9 });
         },

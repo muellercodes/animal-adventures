@@ -239,7 +239,7 @@
   }, { srgb: true });
 
   /* ---------- materials ---------- */
-  const FM = () => mat('f38food', { std: true, roughness: 0.6, side: DS, map: ATL() });
+  const FM = () => mat('f38food', { std: true, roughness: 0.86, side: DS, map: ATL() });   // (round 19: less glossy: the leafy foods shone white against the sun)
   const HAYM = () => mat('f38hay', { map: HAYTX() });
   const MOSSM = () => mat('f38moss', { map: MOSSTX() });
   const PM = () => mat('f38prop', { map: ATL(), side: DS });
@@ -495,9 +495,10 @@
   function lettuceGeo(hi, seed, red) {
     const r = rng(seed), S = soup();
     const rings = hi ? [
-      { n: 5, len: 0.135, wid: 0.07, a0: 0.75, bend: -1.25, nu: 4, nv: 5, ruf: 0.016, dark: 0x1e4c12, light: 0x3c7a22 },
-      { n: 5, len: 0.11, wid: 0.06, a0: 1.15, bend: -0.75, nu: 4, nv: 4, ruf: 0.012, dark: 0x2a6018, light: 0x56922c },
-      { n: 4, len: 0.075, wid: 0.045, a0: 1.4, bend: 0.9, nu: 2, nv: 3, ruf: 0.006, dark: 0x5a9a30, light: 0x9cc858 },
+      // (round 19: finer grids and deeper ruffles on the food lettuce, so its leaves read as frilly leaf lettuce)
+      { n: 6, len: 0.135, wid: 0.07, a0: 0.75, bend: -1.25, nu: 6, nv: 7, ruf: 0.021, dark: 0x1e4c12, light: 0x3c7a22 },
+      { n: 5, len: 0.11, wid: 0.06, a0: 1.15, bend: -0.75, nu: 5, nv: 6, ruf: 0.016, dark: 0x2a6018, light: 0x4e8a28 },
+      { n: 4, len: 0.075, wid: 0.045, a0: 1.4, bend: 0.9, nu: 3, nv: 4, ruf: 0.008, dark: 0x5a9a30, light: 0x8cbc4c },
     ] : [
       { n: 5, len: 0.14, wid: 0.072, a0: 0.8, bend: -1.15, nu: 2, nv: 3, ruf: 0.014, dark: 0x1e4c12, light: 0x3c7a22 },
       { n: 3, len: 0.09, wid: 0.055, a0: 1.3, bend: 0.5, nu: 2, nv: 2, ruf: 0.007, dark: 0x4a8a28, light: 0x8cbc4c },
