@@ -608,7 +608,7 @@ function timeOfDay(dt, focus) {
   // indoors: a warm lamp, brighter at night
   const room = Player.b && Player.b.room;
   if (room) { lamp.position.set(room.light.x, room.light.y, room.light.z); lamp.intensity = lerp(0.6, 2.2, G.night); } else lamp.intensity = 0;
-  clouds.update(dt, day, dusk);
+  clouds.update(dt, day, dusk, camera.position);   // (round 19: the clouds stay overhead wherever you go)
   if (skyExtras) { skyExtras.low.update(dt, day, dusk); skyExtras.sea.update(dt, camera.position); }
   flies.update(G.t, focus, G.world && !G.world.def.islands && !G.world.def.sea && !room ? G.night : 0);   // (round 14: none over the Arctic Ocean)
   leaves.update(G.t, focus, AUTUMN && G.world && !room && ['land', 'meadow', 'forest'].includes(G.world.id) ? 1 : 0);

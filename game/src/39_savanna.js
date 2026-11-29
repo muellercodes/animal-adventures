@@ -78,7 +78,7 @@
       seed: 70 + v, bend: 0.75, cards: { count: 330, size: 0.95 } });
     return {
       parts: [
-        { geometry: merge(wood), material: mat('bark', { map: TX.bark() }), castShadow: true },
+        { geometry: merge(wood), material: K.barkMat()   /* (round 19: bump mapped bark) */, castShadow: true },
         leafPart(leaves, 'leafAcacia', acaciaTex(), 0.01, 0.02),
       ],
       radius: 0.3,

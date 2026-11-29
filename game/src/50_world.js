@@ -1515,8 +1515,19 @@ const World = (() => {
         vec3 patchy = vec3(1.0 + mc.x * 0.3) * mix(vec3(1.0), vec3(1.0 + mc.y * 0.4, 1.0 + mc.y * 0.12, 1.0 - mc.y * 0.3), wt.x * leafy);
         // real grass is deeper and less yellow than the painted colors read under the bright sun
         // (green grass only: golden savanna grass keeps its color)
-        vec3 grade = mix(vec3(0.86), vec3(0.5, 0.6, 0.42), wt.x * leafy);
-        diffuseColor.rgb *= vc * grade * det * patchy;
+        // round 19: and less saturated: a real field is an olive, gray-green mid tone, not a bright lime
+        float gl = wt.x * leafy;
+        vec3 grade = mix(vec3(0.86), vec3(0.47, 0.5, 0.46), gl);
+        // round 19: patches a few meters across on green grass: drier straw-colored grass, darker lush grass,
+        // bluish clover, and here and there a worn spot where the soil shows through
+        vec2 mm = texture2D(tMacro, p / 19.0 + 0.37).rg - 0.5;
+        float dryK = smoothstep(0.08, 0.36, mc.y * 0.8 + mm.x) * gl;
+        float lushK = smoothstep(0.04, 0.3, -mm.x * 0.8 - mc.x * 0.5) * gl;
+        float clov = smoothstep(0.27, 0.36, texture2D(tMacro, p / 6.7 + 0.71).g - 0.5 + mm.y * 0.3) * gl * (1.0 - dryK);
+        float worn = smoothstep(0.34, 0.44, mm.y + mc.x * 0.4) * gl;
+        vec3 nat = mix(vec3(1.0), vec3(1.2, 1.04, 0.72), dryK) * mix(vec3(1.0), vec3(0.78, 0.86, 0.8), lushK) * mix(vec3(1.0), vec3(0.85, 1.0, 1.25), clov);
+        vec3 soilC = vec3(0.13, 0.095, 0.065) * ((dS - 0.5) * 2.0 + 1.0);
+        diffuseColor.rgb *= mix(vc * grade * det * patchy * nat, soilC, worn * 0.55 * smoothstep(0.38, 0.62, dS.r));
         // round 14: caustics on the ground under the water, only while the camera is under it (uCaust is 0 otherwise)
         if (uCaust > 0.0 && vGW.y < -0.1) {
           vec2 cq = vGW.xz * 0.62;
@@ -2930,7 +2941,7 @@ const World = (() => {
     const Gr = Env.grass(def.dryGrass ? { dry: true } : {});
     patchGrass(Gr.material);
     w.cover.push(makeCover({
-      geo: Gr.geometry, mat: Gr.material, cap: 9000, cell: 2, radius: 22,
+      geo: Gr.geometry, mat: Gr.material, cap: 9000, cell: 2, radius: 22, fade: true,
       gen(cx, cz, outA) {
         if (cx * 2 > ROOM_X - 40) return;
         const rr = rng(hash2(cx, cz, seed) * 4294967296);
@@ -2949,7 +2960,7 @@ const World = (() => {
     const F = Env.prop('flower', 0);
     for (const part of F.parts) {
       w.cover.push(makeCover({
-        geo: part.geometry, mat: part.material, cap: 1100, cell: 4, radius: 28, shadow: false,
+        geo: part.geometry, mat: part.material, cap: 1100, cell: 4, radius: 28, shadow: false, fade: true,
         gen(cx, cz, outA) {
           if (cx * 4 > ROOM_X - 40) return;
           const rr = rng(hash2(cx, cz, seed + 99) * 4294967296);
@@ -3333,11 +3344,17 @@ const World = (() => {
         if (key === last && R === lastR) return; last = key; lastR = R;
         const a = mesh.instanceMatrix.array, ca = mesh.instanceColor.array;
         let n = 0;
+        // round 19 (o.fade): thinner and lower toward the edge of the ring, so the cover fades into the ground
+        // instead of ending at a line (and the far part, small on the screen, costs fewer triangles)
+        const ccx = (cx + 0.5) * o.cell, ccz = (cz + 0.5) * o.cell, Rm = R * o.cell;
         for (const [dx, dz, dd] of offs) {
           if (dd > R + 0.3 || n >= o.cap) break;
           const d = cell(cx + dx, cz + dz);
-          for (let i = 0; i < d.length && n < o.cap; i += 9) {
-            const x = d[i], y = d[i + 1], z = d[i + 2], rot = d[i + 3], s = d[i + 4], sy = d[i + 5], c = Math.cos(rot), sn = Math.sin(rot), q = n * 16;
+          const lim = o.fade ? Math.ceil(d.length / 9 * (1 - 0.6 * smooth((dd - R * 0.45) / (R * 0.55)))) * 9 : d.length;
+          for (let i = 0; i < lim && n < o.cap; i += 9) {
+            const x = d[i], y = d[i + 1], z = d[i + 2], rot = d[i + 3], c = Math.cos(rot), sn = Math.sin(rot), q = n * 16;
+            const fk = o.fade ? 1 - 0.5 * smooth((Math.hypot(x - ccx, z - ccz) - Rm * 0.6) / (Rm * 0.4)) : 1;
+            const s = d[i + 4] * fk, sy = d[i + 5] * fk;
             a[q] = c * s; a[q + 1] = 0; a[q + 2] = -sn * s; a[q + 3] = 0;
             a[q + 4] = 0; a[q + 5] = sy; a[q + 6] = 0; a[q + 7] = 0;
             a[q + 8] = sn * s; a[q + 9] = 0; a[q + 10] = c * s; a[q + 11] = 0;
