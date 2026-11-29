@@ -318,7 +318,7 @@ const Env = (() => {
       if (o.cards) {
         g.attributes.uv.array.fill(0.5);
         const cc = g.attributes.color.array;
-        for (let i = 0; i < cc.length; i++) cc[i] *= CORE_K;
+        for (let i = 0; i < cc.length; i++) cc[i] *= o.coreK || CORE_K;
         return g;
       }
       return boxUV(g, o.uvScale || 0.7);
@@ -326,7 +326,7 @@ const Env = (() => {
     // (round 19: the core's vertex count, so a far version can draw the core and only some of the cards)
     let coreN = 0;
     for (const g of out) coreN += g.attributes.position.count;
-    if (o.cards) out.push(cards(out, o.cards, r));
+    if (o.cards) out.push(cards(out, Object.assign({ ck: o.coreK }, o.cards), r));
     const g = merge(out);
     if (o.cards) g.userData.coreN = coreN;
     return g;
@@ -391,7 +391,7 @@ const Env = (() => {
     for (let s = 0; s < cnt; s++) {
       const q = sites[s], size = o.size * (0.75 + r() * 0.5), ang = r() * TAU, ca = Math.cos(ang), sa = Math.sin(ang);
       const push = (o.push == null ? 0.18 : o.push) * size * (0.3 + r() * 1.6);   // round 11: ragged crowns
-      const br = (0.9 + r() * 0.3 + Math.max(0, q[4]) * 0.15) / CORE_K;
+      const br = (0.9 + r() * 0.3 + Math.max(0, q[4]) * 0.15) / (o.ck || CORE_K);
       for (let k = 0; k < 6; k++) {
         const v = s * 6 + k, cx = corners[k][0], cy = corners[k][1];
         P[v * 3] = q[0] + q[3] * push; P[v * 3 + 1] = q[1] + q[4] * push; P[v * 3 + 2] = q[2] + q[5] * push;
@@ -709,11 +709,11 @@ vec3 envBase() {
     // round 19 (o.bump): the color map is also the bump map (bark: the dark furrows lie deeper than the ridges)
     if (o.bump && o.map && !o.basic) { m.bumpMap = o.map; m.bumpScale = o.bump; }
     const vtx = o.sway || o.tinted || o.cards || o.hang || o.fall || o.glow, two = o.side === THREE.DoubleSide && !o.basic;
-    const lit = o.cards && !o.basic && !o.std;
+    const lit = o.cards && !o.basic && !o.std && !o.plainCards;   // (round 19: plainCards, the Sky Lands' pastel puff trees, keep their old look)
     if (vtx || two) {
       const sig = sigOf(o, two);
       m.onBeforeCompile = (sh) => { if (vtx) patchVertex(sh, o); if (o.glow) patchGlow(sh, o); if (two) noFlip(sh); if (lit) translucent(sh); if (o.keepGreen) keepGreen(sh); };
-      m.customProgramCacheKey = () => 'envmat-' + sig + (o.keepGreen ? '|kg' : '');
+      m.customProgramCacheKey = () => 'envmat-' + sig + (o.keepGreen ? '|kg' : '') + (o.plainCards ? '|pc' : '');
     }
     matCache[key] = m;
     return m;
@@ -1972,11 +1972,11 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     clumps.push({ x: top.x, y: 3.25, z: top.z, r: 0.8, amp: 0.1, fq: 1.4, off: r() * 30, detail: 2 });
     const pal = PUFF[v % 4];
     const light = L(pal[0]), dark = L(pal[1]);
-    const leaves = crown(clumps, { center: new V3(top.x, 2.95, top.z), radii: { x: 1.4, y: 0.95, z: 1.4 }, dark, mid: mixc(dark, light, 0.6), light: mixc(light, [1, 1, 1], 0.35), seed: v + 70, bend: 0.65, cards: { count: 170, size: 0.75, push: 0.05 } });
+    const leaves = crown(clumps, { center: new V3(top.x, 2.95, top.z), radii: { x: 1.4, y: 0.95, z: 1.4 }, dark, mid: mixc(dark, light, 0.6), light: mixc(light, [1, 1, 1], 0.35), seed: v + 70, bend: 0.65, cards: { count: 170, size: 0.75, push: 0.05 }, coreK: 0.62 });
     return {
       parts: [
         { geometry: trunk, material: mat('puffTrunk', { std: true, roughness: 0.8 }), castShadow: true },
-        leafPart(leaves, 'puffCards', TX.fluff(), 0.01, 0.01),
+        leafPart(leaves, 'puffCards', TX.fluff(), 0.01, 0.01, { plainCards: true }),
       ],
       radius: 0.2,
       ...climbInfo(pts, top.y - 0.15, 0.085),
@@ -4420,7 +4420,7 @@ void main() {
     for (let i = 0; i < count; i++) {
       const a = r() * TAU, d = radius * (0.25 + 0.75 * Math.sqrt(r()));
       // round 19: from small fair weather puffs to big heaps, six different ones
-      const size = 55 + Math.pow(r(), 1.3) * 95, k = i % 6;
+      const size = height < 60 ? 45 + r() * 55 : 55 + Math.pow(r(), 1.3) * 95, k = i % 6;   // (the Sky Lands' low layer keeps its old sizes)
       items.push({ p: new V3(Math.cos(a) * d, height + (r() - 0.5) * height * 0.25, Math.sin(a) * d), speed: 0.6 + r() * 0.8, hw: size * 1.05, hh: size * 0.525 * (0.85 + r() * 0.3),
         uv: [(k % 2) / 2, 1 - (Math.floor(k / 2) + 1) / 3, (k % 2 + 1) / 2, 1 - Math.floor(k / 2) / 3], d: 0 });
     }
@@ -4450,7 +4450,7 @@ void main() {
       order.sort((x, y) => y.d - x.d);
       tmp.copy(nightCol).lerp(dayCol, clamp(day, 0, 1)).lerp(duskCol, clamp(dusk, 0, 1) * 0.8 * clamp(day * 1.3, 0, 1));
       // (round 19: the shaded gray-blue undersides would turn the sunset tint gray: lift them a little at dusk)
-      tmp.multiplyScalar(1 + 0.3 * clamp(dusk, 0, 1) * clamp(day * 1.3, 0, 1));
+      tmp.multiplyScalar((1 + 0.3 * clamp(dusk, 0, 1) * clamp(day * 1.3, 0, 1)) * (cam ? 1 : 1.18));   // (and the low layer among the islands stays bright)
       order.forEach((it, n) => {
         const el = (it.p.y - cy) / Math.max(1, Math.hypot(it.p.x, it.p.z));
         const haze = cam ? 1 - smooth(0.12, 0.5, el) : 0;   // (the Sky Lands' low clouds among the islands keep their look)
