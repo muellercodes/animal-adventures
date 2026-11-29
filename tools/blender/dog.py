@@ -341,9 +341,9 @@ def _fringe(Q, a, b, x0, off0, off1, th0, ph, back=True):
     C = a + t[:, None] * ab
     nb = nrm(V(0.0, -ab[2], ab[1]) * (1 if back else -1))
     p = (Q - C) @ nb
-    wave = 0.85 + 0.09 * np.sin(t * 23.0 + ph) + 0.06 * np.sin(t * 61.0 + 2 * ph)
+    wave = 0.9 + 0.07 * np.sin(t * 23.0 + ph) + 0.03 * np.sin(t * 61.0 + 2 * ph)          # (round 19: was 0.09, 0.06)
     off = (off0 + (off1 - off0) * t) * wave
-    th = th0 * (1 - 0.55 * np.clip(p / np.maximum(off, 1e-4), 0, 1))
+    th = th0 * (1 - 0.4 * np.clip(p / np.maximum(off, 1e-4), 0, 1))                   # (round 19: was 0.55)
     d2 = np.maximum(p - off, -p - 0.004)
     dt = np.abs(Q[:, 0] - x0) - th
     dl = np.maximum(-tt, tt - 1) * np.sqrt(L2)
@@ -355,12 +355,12 @@ def feathering(P):
     fringe along the underline"""
     Q = mirror(P)
     # (round 19: all of it longer and fuller, a golden's coat)
-    fl = _fringe(Q, V(XF, 0.31, 0.11), V(XF, 0.1, 0.144), XF - 0.002, 0.088, 0.044, 0.015, 0.7)
+    fl = _fringe(Q, V(XF, 0.31, 0.11), V(XF, 0.1, 0.144), XF - 0.002, 0.084, 0.042, 0.021, 0.7)
     tr = _fringe(Q, V(XH - 0.012, 0.48, -0.385), V(XH - 0.004, 0.24, -0.318), XH - 0.012, 0.052, 0.034, 0.038, 1.9)
     # the underline: from between the elbows back to the loin, hanging below the chest and the belly
     x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]
     yb = np.interp(z, [-0.14, -0.06, 0.04, 0.12, 0.2], [0.385, 0.36, 0.322, 0.302, 0.31]).astype(F)
-    wave = 0.75 + 0.15 * np.sin(z * 120.0 + 0.6) + 0.1 * np.sin(z * 290.0 + 2.0)
+    wave = 0.8 + 0.14 * np.sin(z * 120.0 + 0.6) + 0.06 * np.sin(z * 290.0 + 2.0)
     drop = 0.046 * sstep(-0.13, -0.04, z) * sstep(0.21, 0.13, z) * wave
     bl = np.maximum(np.maximum(yb - drop - y, y - yb - 0.03), np.abs(x) - 0.07 + 0.25 * np.maximum(yb - y, 0))
     bl = smax(bl, np.maximum(-0.14 - z, z - 0.2), 0.02)
@@ -410,6 +410,8 @@ def head_g(P):
     d = d - 0.006 * skull
     d = smin(d, ellipsoid(L, V(0.05, -0.03, 0.045), V(0.026, 0.036, 0.044)), 0.018)
     d = smin(d, ellipsoid(L, V(0.026, -0.032, 0.165), V(0.017, 0.026, 0.05)), 0.014)
+    # a golden's clear stop: the forehead rises over the eyes behind it, the brows a little proud
+    d = smin(d, ellipsoid(L, V(0.0, 0.038, 0.098), V(0.036, 0.019, 0.03)), 0.016)
     return d
 
 
@@ -1025,7 +1027,7 @@ def _tail_cards():
         r0 = np.interp(t, np.linspace(0, 1, len(TAIL)), [k[2] for k in TAIL])
         fl = np.interp(t, np.linspace(0, 1, len(TAIL)), FLAG) * np.cos(ang) ** 2
         r0 = r0 + fl
-        ln = (0.03 + 0.03 * np.sin(np.pi * min(1.0, t * 1.1)) ** 0.8) * (0.8 + 0.35 * rnd(i, 5))
+        ln = (0.026 + 0.026 * np.sin(np.pi * min(1.0, t * 1.1)) ** 0.8) * (0.8 + 0.35 * rnd(i, 5))     # (round 19: a little shorter)
         k = 4
         ts = np.linspace(0, 1, k)
         root = C + radial * r0 * 0.8
@@ -1033,7 +1035,7 @@ def _tail_cards():
         pts = np.array([root + dirv * (ln * u) + V(0, -0.012, 0) * u * u for u in ts], F)
         sd = nrm(np.cross(radial, T))
         out.append({'pts': pts, 'w': np.linspace(0.03, 0.038, k) * (0.85 + 0.3 * rnd(i, 9)), 'nrm': np.tile(radial, (k, 1)), 'side': np.tile(sd, (k, 1)),
-                    'col': 1 + i % 3, 'baby': None})
+                    'col': 3, 'baby': None})                                  # (round 19: the pale column, was 1 + i % 3)
     return out
 
 
