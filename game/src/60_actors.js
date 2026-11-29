@@ -658,6 +658,16 @@ function poseBody(b, dt, animate) {
   // (round 14: a diver's speed is its speed through the water, up and down too)
   const st = b.st; st.t = G.t; st.speed = (b.mode === 'dive' ? Math.hypot(b.speed, b.vy) : b.speed) / b.k; st.mode = b.mode === 'perch' ? 'ground' : b.mode; st.vy = b.vy; st.eat = b.eat; st.turn = b.turn; st.idle = b.idle;
   st.sick = b.sick; st.happy = b.happy; st.swimSleep = b.mode === 'sleep' && b.sp === 'otter';
+  // round 19: a bird in the air knows its height over the ground or the water under it (it flares to land)
+  if (rig.bird) {
+    let g = 99;
+    if (b.mode === 'fly' || b.mode === 'air') {
+      const w = G.world, p = b.pos, h = w.groundAt && !b.room ? w.groundAt(p.x, p.z, p.y) : H(p.x, p.z);
+      g = h < -100 ? 99 : p.y - (w.def.water && !b.room ? Math.max(h, WATER) : h);
+    }
+    st.agl = g;
+    st.call = b.callAt != null ? G.t - b.callAt : 9;   // (seconds since it called: its head goes up to call or sing)
+  }
   if (SPECIES[b.sp].slide) st.slide = b.mode === 'ground' && b.speed > b.m.walk * 1.5 && onSnow(b);   // round 16: a penguin's belly slide
   // round 17: a king cobra or a rattlesnake on the alert (b.alert seconds, set by Wild) rears up or coils and rattles
   if (SPECIES[b.sp].display) { b.alert = Math.max(0, (b.alert || 0) - dt); st.alert = b.alert > 0 ? 1 : 0; }
@@ -1084,6 +1094,7 @@ const Wild = {
       if (b.callT <= 0) {
         b.callT = 18 + Math.random() * 40; if (b.mode !== 'sleep' && G.sound && (!P || P.room === b.room)) G.sound.wildCall(b, camPos, G.camYaw || 0);
         if (sp.display && b.mode === 'ground') { b.alert = 3; b.alertYaw = b.yaw; }   // round 17: it shows off as it calls
+        if (b.mode !== 'sleep') b.callAt = G.t;   // round 19: a bird lifts its head to call (st.call)
       }
       const c = { dx: 0, dz: 0, want: 0 };
       const sleepy = night ? !NOCTURNAL[b.sp] : (b.sp === 'owl' || b.sp === 'raccoon' || b.sp === 'bat');

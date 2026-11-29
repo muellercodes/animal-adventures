@@ -1297,7 +1297,7 @@ function tick(dt, raw, draw) {
       readInput();
       R.action = findAction();
       if (press.act) { press.act = false; doAction(R.action); }
-      if (press.call) { press.call = false; Net.sendCall(); Sound.call(Player.b); Player.b.happy = 1; for (const w of Wild.list) if (w.sp === Player.sp && !w.caged && w.pos.distanceTo(Player.pos) < 25) setTimeout(() => Sound.wildCall(w, camera.position, Cam.yaw), 500 + Math.random() * 900); }
+      if (press.call) { press.call = false; Net.sendCall(); Sound.call(Player.b); Player.b.happy = 1; Player.b.callAt = G.t; for (const w of Wild.list) if (w.sp === Player.sp && !w.caged && w.pos.distanceTo(Player.pos) < 25) setTimeout(() => Sound.wildCall(w, camera.position, Cam.yaw), 500 + Math.random() * 900); }
       if (Player.b.riding) Traffic.seat(Player.b);
       Player.update(dt, inp);
       Homes.update(dt);
