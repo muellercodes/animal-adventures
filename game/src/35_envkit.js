@@ -2381,7 +2381,7 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     const tc = o.trim, g = [], fr = 0.09;
     // round 19: the glass reflects the sky (lighter at the top, a soft diagonal sheen) and has curtains drawn to the
     // sides behind it (a pane, not a box: only its face shows)
-    const glass = prep(new THREE.PlaneGeometry(w, h, 4, 2)).translate(0, 0, 0.04);
+    const glass = prep(new THREE.PlaneGeometry(w, h, 4, 1)).translate(0, 0, 0.04);
     const cur = o.curtain || L(0x8c8474);
     paint(glass, (x, y) => {
       const sky = mixc(L(0x1a2530), L(0x5a7488), smooth(-h / 2, h / 2, y) * 0.75), sheen = smooth(0.35, 0, Math.abs((x / w) + (y / h) * 0.8 - 0.1)) * 0.25;
@@ -2620,10 +2620,9 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     const gutZ = (z0, z1, y, x) => out.trim.push(boxG(0.13, 0.11, z1 - z0, x, y, (z0 + z1) / 2, gutC));
     // a downspout down a wall at (x, z) from y1, with an elbow out (dx, dz) to the gutter and a kick-out at the foot
     const spout = (x, z, y1, dx, dz) => {
-      out.trim.push(boxG(0.075, y1 - 0.2, 0.075, x, (y1 + 0.2) / 2, z, gutC));
+      out.trim.push(boxG(0.075, y1 - 0.1, 0.075, x, (y1 + 0.1) / 2, z, gutC));
       out.trim.push(boxG(Math.abs(dx) + 0.075, 0.075, Math.abs(dz) + 0.075, x + dx / 2, y1, z + dz / 2, gutC));
-      out.trim.push(boxG(dx ? 0.075 : 0.08, 0.06, dz ? 0.075 : 0.08, x, 0.16, z, gutC));
-      out.trim.push(boxG(dx || dz ? 0.08 : 0.08, 0.05, 0.3, x, 0.08, z + (dz ? Math.sign(dz) * 0.14 : 0.14), gutC));
+      out.trim.push(boxG(0.08, 0.05, 0.3, x, 0.08, z + (dz ? Math.sign(dz) * 0.14 : 0.14), gutC));
     };
     if (v === 3) {
       const o2 = 0.45, slope = (yr - eave) / (D / 2), yo = eave - o2 * slope - 0.07;
@@ -2649,7 +2648,7 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
       for (const s of [-1, 1]) {
         const vy = yr - (v === 1 ? 1.1 : 0.95), x = s * (W / 2 + 0.03);
         out.trim.push(boxG(0.06, 0.62, 0.52, x, vy, zr, trimC));
-        for (let k = 0; k < 5; k++) out.trim.push(boxG(0.04, 0.05, 0.4, x + s * 0.03, vy - 0.22 + k * 0.11, zr, mulc(trimC, 0.62)));
+        for (let k = 0; k < 3; k++) out.trim.push(boxG(0.04, 0.07, 0.4, x + s * 0.03, vy - 0.18 + k * 0.18, zr, mulc(trimC, 0.62)));
       }
     }
     if (v === 1) {
@@ -2657,8 +2656,8 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
       gutX(-W / 2 - 0.2, W / 2 + 0.2, F + 2.52, D / 2 + 2.1 + 0.31);
     }
     // chimney flues on the caps
-    for (const [x, z, top] of chim) out.dark.push(paint(place(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 8), x + 0.18, top + 0.28, z), L(0x3a3634)));
-    if (v === 2) out.dark.push(paint(place(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 8), W / 2 + 0.38, yr + 0.65, -0.8), L(0x3a3634)));
+    for (const [x, z, top] of chim) out.dark.push(paint(place(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 6), x + 0.18, top + 0.28, z), L(0x3a3634)));
+    if (v === 2) out.dark.push(paint(place(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 6), W / 2 + 0.38, yr + 0.65, -0.8), L(0x3a3634)));
     // a porch light beside the farmhouse door (the cottage and the shingle house have their own; the cape and the
     // brick house have no room between the door and the shutters) and a doormat
     if (v === 1) {
@@ -2672,7 +2671,7 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     const mx = 1.95, mz = D / 2 + 4.5;
     out.trim.push(boxG(0.09, 1.08, 0.09, mx, 0.54, mz, trimC), boxG(0.3, 0.05, 0.12, mx, 1.0, mz, trimC));
     const box = prep(new THREE.BoxGeometry(0.21, 0.13, 0.46)).translate(mx, 1.1, mz);
-    const lid = prep(new THREE.CylinderGeometry(0.105, 0.105, 0.46, 10, 1, false, -Math.PI / 2, Math.PI)).rotateX(Math.PI / 2).translate(mx, 1.165, mz);
+    const lid = prep(new THREE.CylinderGeometry(0.105, 0.105, 0.46, 6, 1, false, -Math.PI / 2, Math.PI)).rotateX(Math.PI / 2).translate(mx, 1.165, mz);
     out.dark.push(paint(box, L(0x262626)), paint(lid, L(0x262626)));
     out.dark.push(boxG(0.015, 0.16, 0.04, mx + 0.115, 1.13, mz - 0.12, L(0xb02020)));
   }

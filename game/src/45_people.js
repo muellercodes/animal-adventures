@@ -313,6 +313,9 @@ const People = (() => {
       const crease = 0.075 + 0.02 * (1 - ex * ex);
       sh -= 0.1 * gs(0, ey - crease, 1, 0.014) * sat(1 - ex * ex);
       lash = Math.max(lash, 0.5 * gs(ax - 0.585, e - 0.015, 0.035, 0.022));
+      // a dark almond of lashes under the real eye: the far body (no eyeballs) shows eyes from afar, and a blink shows
+      // closed lids
+      if (Math.abs(ex) < 1) { const op = 0.04 * Math.pow(1 - ex * ex, 0.7); if (Math.abs(e - 0.005) < op + 0.01) lash = Math.max(lash, 0.6 * sstep(op + 0.01, op - 0.01, Math.abs(e - 0.005))); }
       sh -= 0.07 * gs(ax - 0.37, e + 0.085, 0.14, 0.03);   // under the eye
       // brows: an arch from the inner end (0.1, 0.18) up to (0.42, 0.25) and down to the tail (0.66, 0.2), thicker inside
       const bt = sat((ax - 0.1) / 0.56), by = 0.18 + 0.1 * Math.sin(bt * PI * 0.92) - 0.02 * bt, bth = lerp(0.046, 0.018, bt);
