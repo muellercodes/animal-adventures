@@ -2147,7 +2147,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       // body with the head resting on the back
       modelSpec: {
         anim: { wing: WA.wing, sleepNeck: [[-0.66, 0.12], [-1.03, -0.49], [0.01, -1.14], [-1.25, -0.85]] },
-        baby: { muzzle: 0.45, fluff: 0, wing: 0.04, eye: 1.0, neck: [0.52, 1.45] },
+        // round 19: the re-sculpted swan's head is 1.2 times bigger (so its face reads), so the cygnet's head grows a
+        // little less with it; a cygnet's neck is short and thick, not a long tube
+        baby: { muzzle: 0.45, fluff: 0, wing: 0.04, eye: 1.0, head: 1.32, neck: [0.32, 1.6] },
       },
       eyes: [{ bone: 'head', p: [0.026, 1.023, 0.41], r: 0.0065, dir: [0.9, 0.2, 0.25], col: 0x120A06 }],
       mouth: [0, 0.95, 0.565],
@@ -10269,7 +10271,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       if (RB) rate *= 1 + 0.5 * tko + (FS === 'soar' ? -0.15 : 0.3) * lnd;   // (a soarer comes in on a few slow strong beats)
       // round 19 (a 'bound' flier, the small songbirds): cruising it beats a few times (bound[0]), then tucks its wings
       // in to its sides for a moment (bound[1] s) while the body dips, and again; the beats are timed from the bound
-      let tuck = 0, dip = 0;
+      let btuck = 0, dip = 0;   // (round 19 helper 2: was tuck, which hid the sleeping neck tuck below and crashed every bird asleep)
       if (FS === 'bound') {
         const r0 = W.flap.rate, nb = FL.bound[0], Tf = nb / r0, Tc = Tf + FL.bound[1];
         const on = mode === 'fly' && tko < 0.3 && lnd < 0.1 && spdIn > 2.5 && vy > -2 && S.climb < 0.5 ? 1 : 0;
@@ -10277,9 +10279,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         spring(S, 'bndK', on, 4, dt);
         if (S.bndK > 0.001) {
           S.bt += dt; if (S.bt >= Tc) S.bt -= Tc;
-          tuck = S.bndK * sstep(Tf - 0.01, Tf + 0.04, S.bt) * (1 - sstep(Tc - 0.04, Tc, S.bt));
+          btuck = S.bndK * sstep(Tf - 0.01, Tf + 0.04, S.bt) * (1 - sstep(Tc - 0.04, Tc, S.bt));
           dip = S.bndK * Math.cos(TAU * (S.bt - Tf - 0.3 * FL.bound[1]) / Tc) * BH * 0.3;
-          flapAmt *= 1 - tuck;
+          flapAmt *= 1 - btuck;
         }
       }
       if (FS === 'bound' && S.bndK > 0.5) S.fph = TAU * Math.min(S.bt * W.flap.rate, FL.bound[0]);
@@ -10291,7 +10293,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       let fe = fphase;
       if (RB && !(HV && fly > 0.5)) { const u = fract(fphase / TAU); fe = u < FL.D ? PI * u / FL.D : PI + PI * (u - FL.D) / (1 - FL.D); }
       S.flap = damp(S.flap, flapAmt, 6, dt);
-      const sfl = RB ? S.flap * (1 - tuck) : S.flap, wf = Math.max(S.fold, tuck);   // (round 19: tucked in a bound)
+      const sfl = RB ? S.flap * (1 - btuck) : S.flap, wf = Math.max(S.fold, btuck);   // (round 19: tucked in a bound)
       let amp = W ? W.flap.amp * DEG * (1 + S.climb * 0.15) : 0;
       if (DV) amp *= lerp(1, DV.amp || 1, S.dive);   // round 16
       if (RB) amp *= 1 + 0.25 * tko + 0.15 * lnd;
@@ -10648,7 +10650,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
           // round 19: the tail steers and brakes: pressed down and fanned out landing, fanned taking off, slow and in
           // turns (twisted into the bank), closed and narrow in a bound; pumped up and down settling after touchdown,
           // flicked up as a hop lands; idle: wagged (or flicked, small birds), shaken, fanned to the side in a stretch
-          const sp2 = 0.42 * lnd + 0.25 * tko + 0.3 * Math.abs(S.bank) * fly + (SO ? 0.18 : 0.08) * S.glide * fly - 0.12 * tuck + 0.3 * ia(4) + 0.15 * rise;
+          const sp2 = 0.42 * lnd + 0.25 * tko + 0.3 * Math.abs(S.bank) * fly + (SO ? 0.18 : 0.08) * S.glide * fly - 0.12 * btuck + 0.3 * ia(4) + 0.15 * rise;
           const wg = ia(6) * sstep(0.0, 0.1, iaU) * (1 - sstep(0.55, 0.7, iaU)), flick = FS === 'bound' || FS === 'hover';
           tail.rotation.x += (-0.45 * lnd - 0.2 * tko) * fly + 0.4 * Math.sin(TAU * 2.2 * S.setT) * stl * stl + (HOPS ? 0.35 * (1 - sstep(0.0, 0.3, S.hopT)) * (1 - air) - 0.15 * hopP : 0)
             + (flick ? 0.5 * wg * Math.max(0, Math.sin(TAU * 4 * iaU)) : 0) + 0.3 * dab + 0.1 * ia(4);

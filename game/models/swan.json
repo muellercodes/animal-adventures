@@ -3,7 +3,7 @@
  "id": "swan",
  "data": "swan.bin",
  "enc": "deflate",
- "raw": 85026,
+ "raw": 86892,
  "maps": {
   "color": "swan-color.webp",
   "normal": "swan-normal.webp",
@@ -14,17 +14,17 @@
   "featherNormal": "swan-feathernrm.webp",
   "babyFeather": "swan-babyfeather.webp"
  },
- "nv": 2462,
- "ntri": 3092,
- "nbv": 2462,
- "nbt": 3092,
+ "nv": 2498,
+ "ntri": 3241,
+ "nbv": 2498,
+ "nbt": 3241,
  "bbox": [
   -0.704223,
   -0.001331,
-  -0.621697,
+  -0.623615,
   0.704223,
-  1.046403,
-  0.510696
+  1.046605,
+  0.53394
  ],
  "bones": [
   "hips",
@@ -83,11 +83,11 @@
  ],
  "eye": {
   "p": [
-   0.0196,
-   0.99742,
-   0.43323
+   0.02352,
+   0.9915,
+   0.44407
   ],
-  "r": 0.0056,
+  "r": 0.00672,
   "dir": [
    0.9303,
    -0.0519,
@@ -118,8 +118,8 @@
  },
  "mouth": [
   0.0,
-  0.9311,
-  0.5025
+  0.9119,
+  0.5272
  ],
  "tint": [
   1.0,
@@ -146,7 +146,7 @@
   "babyLean": 0.3,
   "shade": 0.88,
   "babyOnly": true,
-  "uvm": 1.0479
+  "uvm": 1.1294
  },
  "bdelta": 0.654222,
  "belly": [
