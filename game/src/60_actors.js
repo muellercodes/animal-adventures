@@ -1384,12 +1384,11 @@ const Folk = {
   list: [], asking: null,
   clear() { for (const p of this.list) { G.scene.remove(p.rig.root); G.ui.dropBubble(p); } this.list = []; this.asking = null; },
   pick: (a) => a[(Math.random() * a.length) | 0],
-  randomLook(kid) {
-    const pk = this.pick;
-    return { skin: pk(SKIN), hair: pk(HAIR), hairStyle: (Math.random() * 3) | 0, shirt: pk(SHIRT), pants: pk(PANTS), shoes: pk(SHOES), height: kid ? 1.2 + Math.random() * 0.25 : 1.55 + Math.random() * 0.3 };
-  },
+  // round 19: a real person (People picks age, skin, hair and eye colors here; sex from the name, hair style, clothes
+  // and their colors when they are built)
+  randomLook(kid) { return People.randomLook(kid); },
   make(name, look, x, z, extra) {
-    const rig = People.build(look);
+    const rig = People.build(look, name);
     const p = Object.assign({ rig, name, look, pos: new V3(x, G.world.H(x, z), z), yaw: Math.random() * TAU, speed: 0, state: 'look', timer: Math.random() * 3, target: null, friend: false, cool: 0, crouch: 0, reach: 0, offerT: 18, petT: 0, away: false, room: G.world.roomAt(x, z), st: { t: 0, speed: 0, crouch: 0, reach: 0 } }, extra || {});
     G.scene.add(rig.root);
     this.list.push(p);
