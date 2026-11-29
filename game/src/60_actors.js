@@ -1696,8 +1696,9 @@ const Homes = {
     }
     if (rm.pound) {
       Wild.spawnPound(rm);
-      if (rm.desk) Folk.make('Pat', { skin: SKIN[2], hair: HAIR[4], hairStyle: 1, shirt: '#3E8E6E', pants: PANTS[0], shoes: SHOES[0], height: 1.68 }, rm.desk.x, rm.desk.z, { staff: true, room: rm });
-      if (rm.vet) { const doc = Folk.make('Dr. Rosa', { skin: SKIN[1], hair: HAIR[0], hairStyle: 2, shirt: '#E8E2D4', pants: '#55606B', shoes: SHOES[2], height: 1.64 }, rm.vet.x + 0.9, rm.vet.z + 0.4, { staff: true, room: rm, vetDoc: true });
+      // round 19: the vet in a white coat over scrubs
+      if (rm.desk) Folk.make('Pat', { skin: SKIN[2], hair: HAIR[4], hairStyle: 1, shirt: '#3E8E6E', pants: PANTS[0], shoes: SHOES[0], height: 1.68, top: 'collar', sleeve: 0 }, rm.desk.x, rm.desk.z, { staff: true, room: rm });
+      if (rm.vet) { const doc = Folk.make('Dr. Rosa', { skin: SKIN[1], hair: HAIR[0], hairStyle: 2, shirt: '#F2F0EA', pants: '#55606B', shoes: SHOES[2], height: 1.64, top: 'jacket', inner: '#5A8A9A', bottom: 'pants', shoe: 'sneaker' }, rm.vet.x + 0.9, rm.vet.z + 0.4, { staff: true, room: rm, vetDoc: true });
         if (S.sick > 0) setTimeout(() => G.ui.bubble(doc, 'Are you sick? Come see me by the table.', 3), 1200); }
       for (const pn of rm.pens) this.kennelDoor(pn, true);
     }

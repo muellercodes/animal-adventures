@@ -128,11 +128,13 @@ const Town = {
       return p;
     };
     const look = (kid, extra) => Object.assign(Folk.randomLook(kid), extra || {});
-    if (w.school) mk('Ms. Clara', 'teacher', look(false, { shirt: '#B04A5A', height: 1.66 }), 2, 'book');
-    mk('Farmer Joe', 'farmer', look(false, { shirt: '#4E7A3A', pants: '#4A5A6E', height: 1.8 }), 4, 'carrotBasket');
-    mk('Officer Kim', 'officer', look(false, { shirt: '#2F4E7A', pants: '#2A2F3A', height: 1.78 }), 1, 'catchNet');
-    mk('Walt', 'fisher', look(false, { shirt: '#C9A23A' }), 5, null);
-    mk('Wren', 'scout', look(false, { shirt: '#3E8E6E' }), 3, 'petCarrier');
+    // round 19: the people with jobs dress for them (a cardigan, a plaid work shirt and jeans, a uniform shirt, a rain
+    // jacket and boots, a field jacket)
+    if (w.school) mk('Ms. Clara', 'teacher', look(false, { shirt: '#B04A5A', height: 1.66, top: 'sweater', bottom: 'skirt', shoe: 'leather' }), 2, 'book');
+    mk('Farmer Joe', 'farmer', look(false, { shirt: '#4E7A3A', pants: '#4A5A6E', height: 1.8, top: 'collar', sleeve: 1, pattern: 'plaid', bottom: 'jeans', shoe: 'boot' }), 4, 'carrotBasket');
+    mk('Officer Kim', 'officer', look(false, { shirt: '#2F4E7A', pants: '#2A2F3A', height: 1.78, top: 'collar', sleeve: 0, pattern: '', bottom: 'pants', shoe: 'leather', style: 'bun' }), 1, 'catchNet');
+    mk('Walt', 'fisher', look(false, { shirt: '#C9A23A', top: 'jacket', bottom: 'jeans', shoe: 'boot' }), 5, null);
+    mk('Wren', 'scout', look(false, { shirt: '#3E8E6E', top: 'jacket', bottom: 'pants', shoe: 'boot' }), 3, 'petCarrier');
     if (w.fair) mk('Lucy', 'helper', look(false, { shirt: '#D96A3A' }), 0, null);
     mk('Mateo', 'commuter', look(false), 1, null);
     mk('Priya', 'commuter', look(false), 4, null);

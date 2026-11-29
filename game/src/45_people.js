@@ -75,8 +75,10 @@ const People = (() => {
     for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
     return Array.from(n);
   }
+  // round 19: LOQ (set while the far body is built) puts fewer rings in each loft
+  let LOQ = false;
   function buildLoft(def) {
-    const keys = def.keys.map(station), segs = def.segs || 10, sub = def.sub || 3, n = keys.length, st = [];
+    const keys = def.keys.map(station), segs = def.segs || 10, sub = def.sub || (LOQ ? 2 : 3), n = keys.length, st = [];
     const refl = (a, b) => Object.assign({}, a, { x: 2 * a.x - b.x, y: 2 * a.y - b.y, z: 2 * a.z - b.z });
     for (let i = 0; i < n - 1; i++) {
       const k0 = i > 0 ? keys[i - 1] : refl(keys[0], keys[1]), k3 = i + 2 < n ? keys[i + 2] : refl(keys[n - 1], keys[n - 2]);
@@ -323,7 +325,7 @@ const People = (() => {
       sh -= 0.08 * gs(ax - 0.11, e + 0.2, 0.035, 0.14);
       red += 0.18 * gs(a, e + 0.33, 0.07, 0.05);
       sh -= 0.55 * gs(ax - 0.06, e + 0.405, 0.03, 0.014);
-      sh -= 0.12 * gs(a, e + 0.425, 0.09, 0.02);
+      sh -= 0.06 * gs(a, e + 0.425, 0.07, 0.018);
       // philtrum and the nasolabial folds
       sh -= 0.05 * gs(ax - 0.035, e + 0.45, 0.012, 0.03);
       const nl = ax - (0.17 + (-0.38 - e) * 0.7);
@@ -494,6 +496,8 @@ const People = (() => {
     const X = sx * P.rx * (1 - (0.2 - 0.05 * P.jaw) * j);
     let Z = sz >= 0 ? sz * P.rzf * (1 - 0.1 * j) : sz * P.rzb * (1 - 0.5 * j);
     Z += Math.max(0, sz) * j * P.hh * 0.015;
+    // round 19: the chin comes forward under the mouth and the jaw's underside runs back to the neck
+    Z += sstep(-0.5, -1, y) * P.rzf * (0.36 + 0.08 * P.jaw);
     const Y = y * P.ry * (y > 0 ? 1.02 : 1);
     return out.set(P.hc[0] + X * s, P.hc[1] + Y * s, P.hc[2] + Z * s);
   }
@@ -552,7 +556,7 @@ const People = (() => {
   const thOf = (u, dense) => PI * (u * (1 - dense) + dense * u * u * u);
   // the head (face picture uv on the front; the back of the head maps to the picture's plain edge)
   function headMesh(P, hi) {
-    const nTh = hi ? 38 : 14, phs = phiTable(hi ? 32 : 10, hi ? 2.4 : 0.6), pos = [], uv = [], idx = [], v = new THREE.Vector3();
+    const nTh = hi ? 36 : 12, phs = phiTable(hi ? 30 : 9, hi ? 2.4 : 0.6), pos = [], uv = [], idx = [], v = new THREE.Vector3();
     for (let i = 0; i < phs.length; i++) for (let j = 0; j <= nTh; j++) {
       const th = thOf((j / nTh) * 2 - 1, hi ? 0.74 : 0.4), ph = phs[i];
       headAt(P, th, ph, faceDisp(P, th, ph, !hi), v);
@@ -619,6 +623,7 @@ const People = (() => {
   function skinBatch(F, sleeve, legs, hi) {
     const key = 'skin|' + F.P.k + F.P.sex + '|' + sleeve + '|' + legs + '|' + hi;
     if (raw[key]) return raw[key];
+    LOQ = !hi;
     const P = F.P, hh = P.hh, l = P.limb, rest = F.rest, bi = F.boneIndex, bt = newBatch();
     // the head: part 6 (skin with the face picture)
     push(bt, rigid(headMesh(P, hi), 'head'), bi, false, 6);
@@ -626,7 +631,7 @@ const People = (() => {
     {
       const [th, ph] = [PI / 2 + 0.1, Math.acos(clamp(P.fyE - 0.13 * P.faceS, -1, 1))];
       const ep = headAt(P, th, ph, -0.015, new THREE.Vector3());
-      const ear = ellipsoid([0, 0, 0], [0.035 * hh, 0.15 * hh, 0.09 * hh], hi ? 10 : 6, hi ? 8 : 5);
+      const ear = ellipsoid([0, 0, 0], [0.035 * hh, 0.15 * hh, 0.09 * hh], hi ? 9 : 5, hi ? 7 : 4);
       for (let i = 0; i < ear.pos.length; i += 3) {
         const y = ear.pos[i + 1] / (0.15 * hh), z = ear.pos[i + 2] / (0.09 * hh);
         if (ear.pos[i] > 0) ear.pos[i] -= 0.03 * hh * Math.exp(-(y * y + z * z) / 0.35);
@@ -643,17 +648,17 @@ const People = (() => {
       const yU = (x) => R.y * (0.5 * Math.pow(q(x), 0.65) - 0.08), yL = (x) => R.y * (-0.36 * Math.pow(q(x), 0.8) - 0.08);
       for (const up of [1, -1]) {
         const lid = gridPart(5, 10, (s, c) => {
-          const x = lerp(-1.08, 1.08, c) * R.x, y0 = up > 0 ? yU(x) : yL(x), y1 = up * R.y * 1.06;
+          const x = lerp(-1.0, 1.0, c) * R.x, y0 = up > 0 ? yU(x) : yL(x), y1 = up * R.y * lerp(1.06, 0.5, Math.pow(Math.abs(c * 2 - 1), 3));
           const y = lerp(y0, y1, s * s), sc = s === 0 ? 1.0 : lerp(1.07, 1.1, s);
           const zz = Math.sqrt(Math.max(0, 1 - (x / (R.x * sc)) ** 2 - (y / (R.y * sc)) ** 2)) * R.z * sc;
           return [x, y, zz - (s === 0 ? 0.003 * hh : 0)];
         });
         xform(lid, E.m);
-        push(bt, rigid(lid, 'head', (x, y, z, v) => { const row = Math.floor(v / 11); return row === 0 ? (up > 0 ? [0.1, 0.08, 0.07] : [0.75, 0.6, 0.58]) : row === 1 ? (up > 0 ? [0.55, 0.45, 0.42] : [0.95, 0.85, 0.82]) : [0.97, 0.93, 0.9]; }), bi, false, 0);
+        push(bt, rigid(lid, 'head', (x, y, z, v) => { const row = Math.floor(v / 11); return row === 0 ? (up > 0 ? [0.08, 0.06, 0.05] : [0.62, 0.5, 0.48]) : row === 1 ? (up > 0 ? [0.3, 0.24, 0.22] : [0.8, 0.7, 0.68]) : up > 0 ? [0.8, 0.76, 0.74] : [0.86, 0.82, 0.8]; }), bi, false, 0);
       }
     }
     // neck
-    push(bt, loftPart({ bones: ['chest', 'neck', 'head'], blend: 0.015, segs: hi ? 12 : 8, keys: [
+    push(bt, loftPart({ bones: ['chest', 'neck', 'head'], blend: 0.015, segs: hi ? 12 : 6, keys: [
       [0, P.sh - 0.02, -0.006, P.neckR * 1.25, P.neckR * 1.1, P.neckR * 1.0],
       [0, P.sh + 0.02, -0.006, P.neckR, P.neckR * 1.02, P.neckR * 0.95],
       [0, P.chin + 0.01, 0.002, P.neckR * 0.95, P.neckR * 1.05, P.neckR * (0.95 + 0.06 * P.jaw)],
@@ -673,7 +678,7 @@ const People = (() => {
       [ax + 0.02, P.wrist + 0.012, 0.004, 0.018 * l, 0.02 * l],
       [ax + 0.02, P.wrist - 0.004, 0.004, 0.017 * l, 0.019 * l],
     ];
-    const armDef = { bones: sleeve ? ['foreL', 'handL'] : ['armL', 'foreL', 'handL'], blend: 0.02, segs: hi ? 10 : 6, side: [0, 0, 1], keys: arm };
+    const armDef = { bones: sleeve ? ['foreL', 'handL'] : ['armL', 'foreL', 'handL'], blend: 0.02, segs: hi ? 9 : 5, side: [0, 0, 1], keys: arm };
     push(bt, loftPart(armDef, rest), bi, false, 0);
     push(bt, loftPart(armDef, rest), bi, true, 0);
     // hands: palm facing the thigh, the back of the hand out, thumb in front, four fingers that curl at the knuckles
@@ -706,7 +711,7 @@ const People = (() => {
       push(bt, loftPart(thumb, rest), bi, false, 0);
       push(bt, loftPart(thumb, rest), bi, true, 0);
     } else {
-      const mit = { bones: ['handL', 'fingL'], blend: 0.01, segs: 6, side: [0, 0, 1], cap1: 2, capLen1: 0.7, col: handCol, keys: [
+      const mit = { bones: ['handL', 'fingL'], blend: 0.01, segs: 5, side: [0, 0, 1], cap1: 2, capLen1: 0.7, col: handCol, keys: [
         [hx, P.wrist + 0.005, 0.004, 0.019 * l, 0.011 * l, 0.01 * l],
         [hx - 0.001, P.wrist - 0.4 * hl, 0.005, 0.026 * l, 0.01 * l, 0.009 * l],
         [hx - 0.002, P.wrist - 0.9 * hl, 0.006, 0.02 * l, 0.007 * l, 0.006 * l],
@@ -723,7 +728,7 @@ const People = (() => {
       keys.push([lx + 0.002, K + 0.05, 0.006, 0.039 * l, 0.04 * l, 0.04 * l], [lx + 0.003, K, 0.008, 0.035 * l, 0.037 * l, 0.034 * l],
         [lx + 0.004, K - 0.07, 0.002, 0.036 * l, 0.033 * l, 0.043 * l], [lx + 0.005, P.ankle + 0.06, -0.004, 0.024 * l, 0.023 * l, 0.025 * l],
         [lx + 0.005, P.ankle + 0.012, -0.006, 0.025 * l, 0.027 * l, 0.027 * l]);
-      const ld = { bones: ['thighL', 'shinL'], blend: 0.03, segs: hi ? 10 : 6, keys };
+      const ld = { bones: ['thighL', 'shinL'], blend: 0.03, segs: hi ? 10 : 5, keys };
       push(bt, loftPart(ld, rest), bi, false, 0);
       push(bt, loftPart(ld, rest), bi, true, 0);
     }
@@ -737,6 +742,7 @@ const People = (() => {
   function topBatch(F, top, sleeve, tucked, hi) {
     const key = 'top|' + F.P.k + F.P.sex + '|' + top + '|' + sleeve + '|' + tucked + '|' + hi;
     if (raw[key]) return raw[key];
+    LOQ = !hi;
     const P = F.P, l = P.limb, rest = F.rest, bi = F.boneIndex, bt = newBatch(), H0 = P.hipJ, SH = P.sh, ax = P.shX;
     const jk = top === 'jacket' ? 1.05 : top === 'sweater' ? 1.025 : 1, bust = P.bust;
     const yBot = tucked ? H0 + 0.045 : top === 'jacket' ? H0 - 0.035 : H0 + 0.005;
@@ -756,7 +762,7 @@ const People = (() => {
       if (top === 'collar' && z > 0 && Math.abs(x) < 0.012) c *= 0.93 + 0.07 * sat(Math.abs(x) / 0.012);   // the placket
       return [c, c, c];
     };
-    const torso = { bones: ['hips', 'spine', 'chest', 'neck'], blend: 0.03, segs: hi ? 18 : 10, cap1: 1, keys, col: torsoCol };
+    const torso = { bones: ['hips', 'spine', 'chest', 'neck'], blend: 0.03, segs: hi ? 16 : 8, cap1: 1, keys, col: torsoCol };
     if (top === 'jacket') {
       // an open jacket (a V down the front, wider at the neck) over a shirt (part 5)
       const inner = keys.map((k, i) => [k[0], i === 0 ? H0 + 0.005 : k[1], k[2], k[3] / jk, k[4] / jk, k[5] / jk, k[6]]);
@@ -783,7 +789,7 @@ const People = (() => {
       sl.push([ax + 0.012, SH - 0.084, -0.004, 0.032 * l, 0.034 * l], [ax + 0.0125, SH - 0.09, -0.004, 0.033 * l, 0.035 * l]);
       cuff = SH - 0.09;
     }
-    const slDef = { bones: sleeve ? ['chest', 'clavL', 'armL', 'foreL'] : ['chest', 'clavL', 'armL'], blend: 0.02, segs: hi ? 12 : 7, side: [0, 0, 1], cap0: 2, capLen0: 0.6, keys: sl,
+    const slDef = { bones: sleeve ? ['chest', 'clavL', 'armL', 'foreL'] : ['chest', 'clavL', 'armL'], blend: 0.02, segs: hi ? 10 : 6, side: [0, 0, 1], cap0: 2, capLen0: 0.6, keys: sl,
       col: (x, y) => { const g = sat(1 - Math.abs(y - cuff) / (top === 'sweater' ? 0.025 : 0.01)); const c = 1 - rib * g; return [c, c, c]; } };
     push(bt, loftPart(slDef, rest), bi, false, 1);
     push(bt, loftPart(slDef, rest), bi, true, 1);
@@ -807,11 +813,12 @@ const People = (() => {
   function bottomBatch(F, bottom, belt, hi) {
     const key = 'bot|' + F.P.k + F.P.sex + '|' + bottom + '|' + belt + '|' + hi;
     if (raw[key]) return raw[key];
+    LOQ = !hi;
     const P = F.P, l = P.limb, rest = F.rest, bi = F.boneIndex, bt = newBatch(), H0 = P.hipJ, lx = P.hipX, K = P.knee;
     const wb = (x, y) => { const c = 1 - 0.1 * sat(1 - Math.abs(y - (H0 + 0.06)) / 0.012); return [c, c, c]; };
     if (bottom === 'skirt') {
       const hem = K + 0.03;
-      const sk = buildLoft({ segs: hi ? 18 : 10, keys: [
+      const sk = buildLoft({ segs: hi ? 16 : 8, keys: [
         [0, H0 + 0.075, 0, P.waistW * 1.04, P.belly * 0.97, 0.062, 2.3],
         [0, H0 + 0.01, 0, P.hipW * 1.1, P.belly * 1.02, 0.07, 2.3],
         [0, H0 - 0.08, 0, P.hipW * 1.24, 0.08, 0.084, 2.2],
@@ -824,7 +831,7 @@ const People = (() => {
         } };
       push(bt, part, bi, false, 2);
     } else {
-      push(bt, loftPart({ bones: ['hips'], segs: hi ? 14 : 8, cap0: 2, capLen0: 0.25, col: wb, keys: [
+      push(bt, loftPart({ bones: ['hips'], segs: hi ? 14 : 7, cap0: 2, capLen0: 0.25, col: wb, keys: [
         [0, H0 - 0.035, 0, P.hipW * 0.8, 0.05, 0.055, 2.2],
         [0, H0 + 0.0, 0, P.hipW * 0.99, 0.064, 0.068, 2.3],
         [0, H0 + 0.035, 0, P.hipW, 0.062, P.belly * 0.98, 2.3],
@@ -839,7 +846,7 @@ const People = (() => {
       else keys.push([lx + 0.002, K + 0.07, 0.006, 0.045 * l, 0.046 * l, 0.046 * l], [lx + 0.003, K, 0.008, 0.042 * l, 0.044 * l, 0.042 * l],
         [lx + 0.004, K - 0.08, 0.002, 0.042 * l, 0.04 * l, 0.048 * l], [lx + 0.005, P.ankle + 0.065, -0.004, 0.036 * l, 0.035 * l, 0.038 * l],
         [lx + 0.005, end, -0.006, 0.04 * l, 0.043 * l, 0.044 * l]);
-      const legDef = { bones: ['hips', 'thighL', 'shinL'], blend: 0.03, segs: hi ? 12 : 7, keys,
+      const legDef = { bones: ['hips', 'thighL', 'shinL'], blend: 0.03, segs: hi ? 11 : 6, keys,
         col: (x, y) => { const g = sat(1 - Math.abs(y - end) / 0.012); const c = 1 - 0.1 * g; return [c, c, c]; } };
       push(bt, loftPart(legDef, rest), bi, false, 2);
       push(bt, loftPart(legDef, rest), bi, true, 2);
@@ -859,6 +866,7 @@ const People = (() => {
   function shoeBatch(F, shoe, hi) {
     const key = 'shoe|' + F.P.k + F.P.sex + '|' + shoe + '|' + hi;
     if (raw[key]) return raw[key];
+    LOQ = !hi;
     const P = F.P, rest = F.rest, bi = F.boneIndex, bt = newBatch(), fx = P.hipX + 0.005, s = P.k < 1 ? lerp(0.82, 1, P.k) : P.sex === 'f' ? 0.93 : 1;
     const sole = shoe === 'sneaker' ? 0.016 : shoe === 'boot' ? 0.012 : 0.008, wd = shoe === 'leather' ? 0.93 : 1;
     const up = shoe === 'boot' ? [
@@ -869,10 +877,10 @@ const People = (() => {
     up.push([fx + 0.003, 0.034 + sole * 0.3, 0.055, 0.04 * wd, 0.026, 0.032 - sole * 0.3], [fx + 0.004, 0.028 + sole * 0.25, 0.092, 0.036 * wd, 0.019, 0.027 - sole * 0.3],
       [fx + 0.004, 0.026 + sole * 0.2, 0.115 + (shoe === 'leather' ? 0.006 : 0), 0.027 * wd, 0.014, 0.024 - sole * 0.3]);
     const lace = shoe === 'sneaker' ? (x, y, z) => { const c = z > 0.01 && z < 0.07 && y > 0.05 && Math.abs(x - fx) < 0.012 ? 1.25 : 1; return [c, c, c]; } : null;
-    const upDef = { bones: ['footL', 'toeL'], blend: 0.012, segs: hi ? 12 : 7, cap0: 2, cap1: 3, capLen0: 0.5, capLen1: 0.6, col: lace, keys: up.map((k) => [k[0], k[1], k[2] * s, k[3] * s, k[4] * s, k[5] * s]) };
+    const upDef = { bones: ['footL', 'toeL'], blend: 0.012, segs: hi ? 9 : 6, cap0: 2, cap1: 3, capLen0: 0.5, capLen1: 0.6, col: lace, keys: up.map((k) => [k[0], k[1], k[2] * s, k[3] * s, k[4] * s, k[5] * s]) };
     push(bt, loftPart(upDef, rest), bi, false, 3);
     push(bt, loftPart(upDef, rest), bi, true, 3);
-    const so = { bones: ['footL', 'toeL'], blend: 0.012, segs: hi ? 10 : 6, cap0: 1, cap1: 2, capLen0: 0.3, capLen1: 0.4, keys: [
+    const so = { bones: ['footL', 'toeL'], blend: 0.012, segs: hi ? 8 : 4, sub: 2, cap0: 1, cap1: 1, capLen0: 0.3, capLen1: 0.4, keys: [
       [fx, sole * 0.5, -0.05 * s, 0.03 * s, sole * 0.5, sole * 0.5, 4],
       [fx + 0.002, sole * 0.5, 0.0, 0.036 * s, sole * 0.5, sole * 0.5, 4],
       [fx + 0.003, sole * 0.5, 0.06 * s, 0.042 * s * wd, sole * 0.5, sole * 0.5, 4],
@@ -903,8 +911,9 @@ const People = (() => {
   function hairBatch(F, style, beard, glasses, hi) {
     const key = 'hair|' + F.P.k + F.P.sex + '|' + style + '|' + beard + '|' + glasses + '|' + hi;
     if (raw[key]) return raw[key];
+    LOQ = !hi;
     const P = F.P, hh = P.hh, rest = F.rest, bi = F.boneIndex, bt = newBatch(), H = HAIR[style] || HAIR.short;
-    const v = new THREE.Vector3(), q = new THREE.Vector3(), nTh = hi ? 30 : 12, nR = hi ? 12 : 5;
+    const v = new THREE.Vector3(), q = new THREE.Vector3(), nTh = hi ? 30 : 10, nR = hi ? 12 : 4;
     const pos = [], uv = [], idx = [], cols = [], lumpOff = style.length * 13.7;
     for (let j = 0; j <= nTh; j++) {
       const th = (j / nTh) * TAU - PI, ph0 = H.ph0 ? H.ph0(th) : 0;
@@ -1023,15 +1032,15 @@ const People = (() => {
     };
     for (const E of F.eyes) {
       const R = E.R;
-      const white = xform(ellipsoid([0, 0, 0], [R.x * 0.98, R.y * 0.98, R.z], 14, 10), E.m);
+      const white = xform(ellipsoid([0, 0, 0], [R.x * 0.98, R.y * 0.98, R.z], 12, 8), E.m);
       add(white, () => [0.78, 0.74, 0.7]);
       const ri = 0.028 * hh * F.P.eyeS;
-      const iris = ellipsoid([0, 0, R.z * 0.9], [ri, ri, 0.012 * hh], 14, 8);
+      const iris = ellipsoid([0, 0, R.z * 0.9], [ri, ri, 0.012 * hh], 12, 6);
       const ic = [];
       for (let i = 0; i < iris.pos.length; i += 3) { const r = Math.hypot(iris.pos[i], iris.pos[i + 1]) / ri; ic.push(r > 0.86 ? 0.35 : 0.75 + 0.5 * (1 - r) * vnoise(i * 0.7, 3)); }
       xform(iris, E.m);
       add(iris, (i) => [ic[i], ic[i], ic[i]], true);
-      const pu = xform(ellipsoid([0, 0, R.z * 0.9 + 0.0105 * hh], [0.011 * hh * F.P.eyeS, 0.011 * hh * F.P.eyeS, 0.003 * hh], 10, 6), E.m);
+      const pu = xform(ellipsoid([0, 0, R.z * 0.9 + 0.0105 * hh], [0.011 * hh * F.P.eyeS, 0.011 * hh * F.P.eyeS, 0.003 * hh], 8, 4), E.m);
       add(pu, () => [0.02, 0.02, 0.02]);
     }
     const g = new THREE.BufferGeometry();
@@ -1146,7 +1155,8 @@ void main() {`);
     pc = mix(pc, pc * mix(vec3(0.72, 0.74, 0.8), hc * 2.0, 0.35), st * 0.5);
     pc *= mix(1.0, 0.3, clamp((0.5 - fc.a) * 2.0, 0.0, 1.0) * pFaceP.z);
   } else if (vKind.y > 0.5) {
-    pc *= texture2D(pHair, vRawUv).rgb;
+    vec3 ht = texture2D(pHair, vRawUv).rgb;
+    pc = pc * ht + max(ht.r - 0.82, 0.0) * 0.09;
   } else {
     float fw = vPf.x + vPf.y + vPf.z + vPf.w;
     if (fw > 0.0) { vec4 fb = texture2D(map, vUv); pc *= dot(fb, vPf) + 1.0 - fw; }
@@ -1194,7 +1204,7 @@ void main() {`);
   function orientX(bone, parentQ, ang) { _q4.setFromAxisAngle(AX, ang); _q5.copy(parentQ).invert(); bone.quaternion.multiplyQuaternions(_q5, _q4); }
 
   // ---------- build ----------
-  let count = 0;
+  let count = 0, hiLast = -1e9;
   function build(look, name) {
     look = look || {};
     const L = norm(look, name);
@@ -1400,8 +1410,10 @@ void main() {`);
       setVisible(v) { root.visible = !!v; },
       // round 19: near people get the detailed body, hair and eyes; far away the simple one (one draw) and, farther,
       // no shadow, which saves draws in a busy town
-      lod(d) {
-        const near = d < NEAR, shadow = d < 34;
+      // (force: make the detailed body now, for tests and pictures)
+      lod(d, force) {
+        if (!hiBody && d < NEAR + 8) { const now = performance.now(); if (force || now - hiLast > 40) { hiLast = now; makeHi(); hiBody.visible = hiHair.visible = eyes.visible = false; } }
+        const near = d < NEAR && !!hiBody, shadow = d < 34;
         if (near !== this.lodNear) {
           this.lodNear = near;
           if (near) makeHi();

@@ -2373,8 +2373,14 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
   // a window centered at (0, 0) on a wall at z = 0 facing +z; placed with place()
   function windowParts(w, h, o, out) {
     const tc = o.trim, g = [], fr = 0.09;
-    const glass = prep(new THREE.BoxGeometry(w, h, 0.04)).translate(0, 0, 0.02);
-    paint(glass, (x, y) => mixc(L(0x1c2a36), L(0x4a6a80), smooth(-h / 2, h / 2, y) * 0.6));
+    // round 19: the glass reflects the sky (lighter at the top, a soft diagonal sheen) and has curtains drawn to the
+    // sides behind it (a pane, not a box: only its face shows)
+    const glass = prep(new THREE.PlaneGeometry(w, h, 4, 2)).translate(0, 0, 0.04);
+    const cur = o.curtain || L(0x8c8474);
+    paint(glass, (x, y) => {
+      const sky = mixc(L(0x1a2530), L(0x5a7488), smooth(-h / 2, h / 2, y) * 0.75), sheen = smooth(0.35, 0, Math.abs((x / w) + (y / h) * 0.8 - 0.1)) * 0.25;
+      return mixc(mixc(sky, L(0x9ab0c0), sheen), cur, smooth(0.3, 0.48, Math.abs(x) / w) * 0.85);
+    });
     out.glass.push(setGlow(glass, o.glow == null ? 1 : o.glow));
     g.push(boxG(w + fr * 2 + 0.06, fr + 0.03, 0.08, 0, h / 2 + fr / 2 + 0.01, 0.04, tc));
     g.push(boxG(w + fr * 2 + 0.14, 0.06, 0.16, 0, -h / 2 - 0.03, 0.07, tc));
@@ -2577,6 +2583,7 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
       out.brick.push(...chimneyGeo(W / 2 + 0.38, -0.8, 0.7, 0.75, 0, yr - 0.3));
       out.brick.push(...chimneyGeo(W / 2 + 0.38, -0.8, 0.55, 0.55, yr - 0.3, yr + 0.5));
     }
+    houseDetails(v, S, out, { W, D, F, eave, yr, ybk, doorX, dw, dh, dt, porchD, roofParts, trimC, roofC, chim, wallC });
     const grp = new THREE.Group();
     grp.name = 'house-' + S.name;
     const sidingMat = S.siding === 'brick' ? mat('brickWall', { map: TX.brick() }) : S.siding === 'shake' ? mat('shakeWall', { map: TX.shingle() }) : mat('clapboard', { map: TX.clapboard() });
@@ -2596,6 +2603,72 @@ float envHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.
     // roof: the walkable roof shape (height above the base across the ridge), so animals can land on it
     grp.userData = { w: W, d: D, h: yr + 0.9, hw: W / 2 + 0.1, hd: D / 2 + 0.1, outside: { x: doorX, z: D / 2 + porchD + 1.2 }, floorY: F, variant: v, name: S.name, porchD, doors: [doorRec('door', 'swing', 1.45)], roof };
     return grp;
+  }
+  /* round 19: the details that make a house look lived in and real: gutters along the eaves with downspouts down the
+     corners, a ridge cap, chimney flues, louvered gable vents, a porch light and a doormat by every door, and a
+     mailbox on a post by the front gate (outside the picket fence, which addHouse puts at d / 2 + 4.2) */
+  function houseDetails(v, S, out, o) {
+    const { W, D, F, eave, yr, ybk, doorX, dw, dt, porchD, roofParts, trimC, roofC, chim } = o;
+    const gutC = v === 1 || v === 3 ? mulc(trimC, 0.97) : L(0xe8e6e0), dk = L(0x1e1e1e), t = 0.1;
+    const gutX = (x0, x1, y, z) => out.trim.push(boxG(x1 - x0, 0.11, 0.13, (x0 + x1) / 2, y, z, gutC));
+    const gutZ = (z0, z1, y, x) => out.trim.push(boxG(0.13, 0.11, z1 - z0, x, y, (z0 + z1) / 2, gutC));
+    // a downspout down a wall at (x, z) from y1, with an elbow out (dx, dz) to the gutter and a kick-out at the foot
+    const spout = (x, z, y1, dx, dz) => {
+      out.trim.push(boxG(0.075, y1 - 0.2, 0.075, x, (y1 + 0.2) / 2, z, gutC));
+      out.trim.push(boxG(Math.abs(dx) + 0.075, 0.075, Math.abs(dz) + 0.075, x + dx / 2, y1, z + dz / 2, gutC));
+      out.trim.push(boxG(dx ? 0.075 : 0.08, 0.06, dz ? 0.075 : 0.08, x, 0.16, z, gutC));
+      out.trim.push(boxG(dx || dz ? 0.08 : 0.08, 0.05, 0.3, x, 0.08, z + (dz ? Math.sign(dz) * 0.14 : 0.14), gutC));
+    };
+    if (v === 3) {
+      const o2 = 0.45, slope = (yr - eave) / (D / 2), yo = eave - o2 * slope - 0.07;
+      gutX(-W / 2 - o2, W / 2 + o2, yo, D / 2 + o2 + 0.05); gutX(-W / 2 - o2, W / 2 + o2, yo, -D / 2 - o2 - 0.05);
+      gutZ(-D / 2 - o2, D / 2 + o2, yo, W / 2 + o2 + 0.05); gutZ(-D / 2 - o2, D / 2 + o2, yo, -W / 2 - o2 - 0.05);
+      for (const s of [-1, 1]) spout(s * (W / 2 + 0.06), D / 2 - 0.3, yo, 0, o2 + 0.35);
+    } else if (v === 2) {
+      const yo = roofParts.fy - 0.07;
+      for (const s of [-1, 1]) { gutZ(-D / 2 - 0.35, D / 2 + 0.35, yo, s * (W / 2 + 0.45)); spout(s * (W / 2 + 0.06), D / 2 - 0.3, yo, s * 0.39, 0); }
+      // ridge cap along z
+      out.roof.push(boxG(0.24, 0.08, D + 0.7, 0, yr + t + 0.03, 0, mulc(roofC, 0.8)));
+    } else {
+      const yf = roofParts.fy - 0.07, yb = roofParts.by - 0.07;
+      gutX(-W / 2 - 0.3, W / 2 + 0.3, yf, D / 2 + 0.43); gutX(-W / 2 - 0.3, W / 2 + 0.3, yb, -D / 2 - 0.43);
+      // downspouts at the front corners (at the back on the farmhouse, behind its porch)
+      for (const s of [-1, 1]) {
+        if (v === 1) spout(s * (W / 2 + 0.06), -D / 2 + 0.3, yb, 0, -0.73);
+        else spout(s * (W / 2 + 0.06), D / 2 - 0.3, yf, 0, 0.73);
+      }
+      const zr = v === 4 ? 0.9 : 0;
+      out.roof.push(boxG(W + 0.6, 0.08, 0.24, 0, yr + t + 0.03, zr, mulc(roofC, 0.8)));
+      // louvered vents high in the gable ends
+      for (const s of [-1, 1]) {
+        const vy = yr - (v === 1 ? 1.1 : 0.95), x = s * (W / 2 + 0.03);
+        out.trim.push(boxG(0.06, 0.62, 0.52, x, vy, zr, trimC));
+        for (let k = 0; k < 5; k++) out.trim.push(boxG(0.04, 0.05, 0.4, x + s * 0.03, vy - 0.22 + k * 0.11, zr, mulc(trimC, 0.62)));
+      }
+    }
+    if (v === 1) {
+      // the farmhouse porch roof's own gutter
+      gutX(-W / 2 - 0.2, W / 2 + 0.2, F + 2.52, D / 2 + 2.1 + 0.31);
+    }
+    // chimney flues on the caps
+    for (const [x, z, top] of chim) out.dark.push(paint(place(new THREE.CylinderGeometry(0.09, 0.09, 0.32, 8), x + 0.18, top + 0.28, z), L(0x3a3634)));
+    if (v === 2) out.dark.push(paint(place(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 8), W / 2 + 0.38, yr + 0.65, -0.8), L(0x3a3634)));
+    // a porch light beside the farmhouse door (the cottage and the shingle house have their own; the cape and the
+    // brick house have no room between the door and the shutters) and a doormat
+    if (v === 1) {
+      const lx = doorX + dw / 2 + 0.38, lz = D / 2 + 0.12;
+      const lan = prep(new THREE.BoxGeometry(0.15, 0.22, 0.15)).translate(lx, F + 1.75, lz);
+      out.glass.push(setGlow(paint(lan, L(0xd8c890)), 1.4));
+      out.dark.push(boxG(0.19, 0.05, 0.19, lx, F + 1.89, lz, dk), boxG(0.12, 0.04, 0.12, lx, F + 1.62, lz, dk), boxG(0.04, 0.1, 0.12, lx, F + 1.75, lz - 0.09, dk));
+    }
+    out.dark.push(boxG(0.95, 0.025, 0.5, doorX, F + 0.012, D / 2 + (v === 1 ? 0.45 : 0.22), L(0x4a3a2a)));
+    // the mailbox: a rounded black box on a white post, its red flag down
+    const mx = 1.95, mz = D / 2 + 4.5;
+    out.trim.push(boxG(0.09, 1.08, 0.09, mx, 0.54, mz, trimC), boxG(0.3, 0.05, 0.12, mx, 1.0, mz, trimC));
+    const box = prep(new THREE.BoxGeometry(0.21, 0.13, 0.46)).translate(mx, 1.1, mz);
+    const lid = prep(new THREE.CylinderGeometry(0.105, 0.105, 0.46, 10, 1, false, -Math.PI / 2, Math.PI)).rotateX(Math.PI / 2).translate(mx, 1.165, mz);
+    out.dark.push(paint(box, L(0x262626)), paint(lid, L(0x262626)));
+    out.dark.push(boxG(0.015, 0.16, 0.04, mx + 0.115, 1.13, mz - 0.12, L(0xb02020)));
   }
   function house(variant = 0) {
     const v = ((Math.floor(variant) % 5) + 5) % 5;
