@@ -396,9 +396,10 @@ const People = (() => {
     return { kid: !!kid, age: Math.round(age), skin: PAL.skin[si], hair, eyes, seed: (R() * 1e6) | 0, h0: R() };
   }
   const isBlue = (css) => { const c = new THREE.Color(); try { c.setStyle(css); } catch (e) { return false; } return c.b > c.r * 1.15 && c.b > c.g; };
-  // fill in a look (in place, so a saved look keeps what was chosen): sex, age, height, styles and colors
+  // fill in a look: sex, age, height, styles and colors. Everything else follows from the seed, so the saved look
+  // (in a home) only keeps a few of them: sex, height, seed and the shirt color (pets' collars match it)
   function norm(look, name) {
-    const L = look;
+    const L = Object.assign({}, look);
     const seed = L.seed != null ? L.seed | 0 : strHash([L.skin, L.hair, L.hairStyle, L.shirt, L.pants, L.shoes, L.height].join('|'));
     const r = (i) => hash2(seed, i * 7 + 3);
     const pick = (a, i) => a[Math.min(a.length - 1, (r(i) * a.length) | 0)];
@@ -456,6 +457,8 @@ const People = (() => {
     if (!L.frame) L.frame = pick(PAL.frame, 22);
     if (L.pattern == null) L.pattern = (L.top === 'tee' || L.top === 'long') && r(23) < 0.14 ? 'stripes' : L.top === 'collar' && r(23) < 0.22 ? 'plaid' : '';
     L.seed = seed;
+    look.sex = L.sex; look.height = +L.height.toFixed(3); look.seed = seed; look.shirt = L.shirt; look.age = L.age;
+    delete look.h0; delete look.kid;
     return L;
   }
 
@@ -983,12 +986,13 @@ const People = (() => {
     if (beard) {
       const g = gridPart(hi ? 12 : 5, hi ? 18 : 8, (s, c) => {
         const a = lerp(-0.95, 0.95, c), e = lerp(-1.12, 0.02, s), ax = Math.abs(a);
-        let m = sstep(-0.33, -0.42, e - 0.3 * sstep(0.55, 0.9, ax));
-        if (ax > 0.7) m = Math.max(m, sstep(0.7, 0.8, ax) * sstep(0.05, -0.05, e));
+        let m = sstep(-0.3, -0.48, e - 0.3 * sstep(0.55, 0.9, ax)) * sstep(1.0, 0.85, ax);
+        if (ax > 0.7) m = Math.max(m, sstep(0.7, 0.84, ax) * sstep(0.05, -0.1, e) * sstep(1.0, 0.9, ax));
         const lips = sstep(0.2, 0.15, ax) * sstep(-0.47, -0.49, e) * sstep(-0.63, -0.6, e);
         m *= 1 - lips;
         const [th, ph] = faceDir(P, a, Math.max(e, -1.12));
-        const out = headAt(P, th, ph, faceDisp(P, th, ph) + (m > 0.02 ? 0.006 + 0.05 * m * (hi ? 0.8 + 0.4 * vnoise(a * 9, e * 9) : 1) : -0.01), new THREE.Vector3());
+        // (thin at its edges, so it grows out of the skin)
+        const out = headAt(P, th, ph, faceDisp(P, th, ph) + (m > 0.02 ? 0.004 + 0.045 * m * m * (hi ? 0.8 + 0.4 * vnoise(a * 9, e * 9) : 1) : -0.01), new THREE.Vector3());
         return [out.x, out.y, out.z];
       });
       push(bt, rigid(g, 'head'), bi, false, 4);

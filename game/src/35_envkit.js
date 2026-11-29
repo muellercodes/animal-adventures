@@ -596,19 +596,25 @@ const Env = (() => {
     }),
     stone: () => canvasTex('stone', 128, 64, (c, w, h, r) => {
       // fieldstone foundation: rounded stones with dark mortar
-      c.fillStyle = gray(0.42); c.fillRect(0, 0, w, h);
+      // round 19: flatter, more irregular split stones of mixed tones (not shiny pebbles), lichen and grime specks
+      c.fillStyle = gray(0.5); c.fillRect(0, 0, w, h);
       for (let row = 0; row < 4; row++) {
         let x = -r() * 20;
         while (x < w + 10) {
-          const sw = 16 + r() * 18, sh = 12 + r() * 4, cx = x + sw / 2, cy = row * 16 + 8 + (r() - 0.5) * 3;
+          const sw = 12 + r() * 22, sh = 11 + r() * 5, cx = x + sw / 2, cy = row * 16 + 8 + (r() - 0.5) * 3, tone = 0.66 + r() * 0.3, rot = (r() - 0.5) * 0.25;
+          const pts = []; for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + r() * 0.5; pts.push([Math.cos(a) * (sw / 2 - 1.2) * (0.85 + r() * 0.15), Math.sin(a) * (sh / 2 - 1) * (0.8 + r() * 0.2)]); }
           wrapDraw(w, h, cx, cy, 30, (X, Y) => {
-            c.beginPath(); c.ellipse(X, Y, sw / 2 - 1.2, sh / 2 - 1, (r() - 0.5) * 0.2, 0, TAU);
-            c.fillStyle = gray(0.7 + r() * 0.3); c.fill();
-            c.beginPath(); c.ellipse(X - 1.5, Y - 2, sw / 2 - 5, sh / 2 - 4.5, 0, 0, TAU); c.fillStyle = gray(1, 0.18); c.fill();
+            c.save(); c.translate(X, Y); c.rotate(rot);
+            c.beginPath(); pts.forEach(([px, py], k) => (k ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath();
+            c.fillStyle = gray(tone); c.fill();
+            const g = c.createLinearGradient(0, -sh / 2, 0, sh / 2); g.addColorStop(0, gray(1, 0.06)); g.addColorStop(1, gray(0, 0.12));
+            c.fillStyle = g; c.fill();
+            c.restore();
           });
           x += sw;
         }
       }
+      for (let i = 0; i < 260; i++) { c.fillStyle = r() < 0.5 ? gray(0.4, 0.25) : gray(0.95, 0.2); c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r()); }
     }),
   };
 
