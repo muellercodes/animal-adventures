@@ -4449,6 +4449,8 @@ void main() {
       // far clouds first, so nearer ones blend over them
       order.sort((x, y) => y.d - x.d);
       tmp.copy(nightCol).lerp(dayCol, clamp(day, 0, 1)).lerp(duskCol, clamp(dusk, 0, 1) * 0.8 * clamp(day * 1.3, 0, 1));
+      // (round 19: the shaded gray-blue undersides would turn the sunset tint gray: lift them a little at dusk)
+      tmp.multiplyScalar(1 + 0.3 * clamp(dusk, 0, 1) * clamp(day * 1.3, 0, 1));
       order.forEach((it, n) => {
         const el = (it.p.y - cy) / Math.max(1, Math.hypot(it.p.x, it.p.z));
         const haze = cam ? 1 - smooth(0.12, 0.5, el) : 0;   // (the Sky Lands' low clouds among the islands keep their look)
