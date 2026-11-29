@@ -3,6 +3,8 @@
 # the wing arm sticks out flat to the side under the game's feather blades. A long boat shaped body with the folded
 # wing lying over its upper side, the thick S shaped neck, the head turned down a little, the orange bill with its
 # black base, knob, nail, nostrils and lores. The cygnet: gray-brown down (fur shells), a gray bill without a knob.
+# Round 19: the head and bill 1.2 times bigger (HEAD_K) so the face reads in the game, the folded wing's own rows of
+# feathers (_wing_feathers), whites that keep their shading under the game's tone mapping, a rounder cygnet.
 # Make it with: VOXEL=0.004 TRIS=6500 TEX=768 BLENDER_PY=... python3 tools/blender/make.py swan
 import sys
 import numpy as np

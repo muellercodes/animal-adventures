@@ -5,6 +5,9 @@
 # strokes, lighter feathering on the chest, belly, the backs of the legs and under the tail, fur shells and hair cards
 # (the tail's feathering, the ear fringes and the whiskers). Puppies get a rounder body (baby offsets) and a pale cream
 # coat of their own.
+# Round 19: a thick golden coat over the shared body (trunk_g and friends), fuller feathering, real golden tones (KG),
+# bigger puppy paws; the breeds (dogkit.py) use the bare shared parts and were not re-exported.
+# Make it with: VOXEL=0.0035 TRIS=5000 TEX=1024 BLENDER_PY=... python3 tools/blender/make.py dog
 import numpy as np
 from sdf import V, F, nrm, smin, smax, sstep, sat, ellipsoid, superellipsoid, round_cone, loft, sweep, fbm, vnoise, worley, length
 import carnivore as CV

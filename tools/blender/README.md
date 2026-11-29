@@ -751,7 +751,9 @@ the page. Fur shells (face, belly, skirt) at detail 2: 3 layers, 9k triangles.
 Dog (`VOXEL=0.0035 TRIS=5000 TEX=1024`, then rings across the body and neck and along the tail): 7.4k triangles plus
 244 in the cards (30 wisps of tail feathering and the whiskers); 1024 color and normal maps, 512 fur and puppy color
 maps, 256 x 256 strand texture: 76 KB mesh and cards + 58 + 34 + 15 + 9 + 38 KB, about 312 KB in the page. Fur shells at detail
-2: 5 layers. About 30 minutes on the shared machine (the coat strokes make `texture` take 12 of them).
+2: 5 layers. About 30 minutes on the shared machine (the coat strokes make `texture` take 12 of them). Round 19 (the
+thick coat, golden tones): 7.3k triangles plus 244 in the cards, the same maps: 77 KB + 54 + 35 + 16 + 10 + 39 KB, 233 KB
+of files (240 before).
 
 Cat (`VOXEL=0.0025 TRIS=4200 TEX=1024`, then rings across the body and neck and along the tail): 7.0k triangles plus 192
 in the whiskers; 1024 color and normal maps, 512 fur map, 384 kitten color map, 96 x 128 strand texture: 67 KB mesh and
@@ -792,7 +794,9 @@ Mute swan (round 12, `VOXEL=0.004 TRIS=6200 TEX=768`, about 15 minutes on the sh
 9.3k in the game with the feather blades and the eyes (the cygnet's down shells at detail 2: 35k); 768 color and normal
 maps (WebP 68 and 50), 512 cygnet maps, 384 fur map, 512 x 256 feather atlas: 52 KB mesh with the cygnet's offsets + 27
 + 39 + 10 + 10 + 9 + 18 + 2 + 8 KB, 178 KB of files, about 231 KB in the page plus about 40 KB of icons. The normal map
-(the white plumage shows its feathers only as relief) and the mesh are most of it.
+(the white plumage shows its feathers only as relief) and the mesh are most of it. Round 19 (the bigger head, the
+wing's own feathers, `TRIS=6500`): 6.5k body triangles, the same maps: 54 KB + 30 + 28 + 10 + 9 + 9 + 19 + 2 + 9 KB,
+170 KB of files (178 before).
 
 Griffin (round 13, `VOXEL=0.0088 TRIS=4000 TEX=768`, about 6 minutes for the whole run on the shared machine): 7.7k body
 triangles, 9.8k in the game with the wing blades (10.5k with the eyes at detail 1; 47k at detail 2, where the fur
@@ -2187,3 +2191,51 @@ VOXEL=0.004 TRIS=4200 WEIGHTS=transfer TEX=1024 BLENDER_PY=... python3 tools/ble
   water the beats stop and the body is held in a curve along the arc while the game tips the whole body along it);
   the leap itself, the splash and the wild dolphins' rides are in 60_actors (`Leap`, `Spray`, `Wild` state `ride`).
 - Budget: see the Budget section.
+
+## Round 19: the mute swan and the golden retriever, re-sculpted (`swan.py`, `dog.py`)
+
+Rosemary asked for a more realistic swan and golden retriever. Both are the same files and pipeline as before, changed:
+
+The swan (`VOXEL=0.004 TRIS=6500 TEX=768`, about 6 minutes on a quiet machine):
+- The head and bill are `HEAD_K` (1.2) times the real size, scaled about the back of the skull: `hl()` divides by it,
+  `hw()` multiplies, and the head's distances (`head`, `bill`, `knob`, `nail`, the eye's lids and carve) are multiplied
+  back, so the head frame keeps the real swan's numbers. At the game camera the black knob, the black lores and the
+  orange bill read now; at real size they were a few pixels. The neck's top and the head bone stay where they were;
+  the cygnet's head grows less with it (`modelSpec.baby.head` 1.32 in the game). The knob a little bigger (`KNOB_K`
+  1.05), the black lores a broader wedge to the eye and a wider ring round it.
+- The folded wing has its own feathers (`_wing_list()`, `_wing_feathers()`): rows of coverts from the bend of the wing
+  back (the front rows on top), scapulars over the top, nine secondaries stepping back and up the side, broad tertials
+  over the rump and the primaries' tips under them, in the wing's own chart (u back along the body, v around it from
+  the wing's lower edge, so the feathers follow that edge). Each point takes the feather of the highest rank that
+  covers it; the paint puts a soft gray shadow just outside the rounded tips of the feathers that lie over others,
+  faint shafts on the long ones, and the normal map a crisp step at each tip. With the body's jittered plumage there
+  the wing was soft scallops close up. The feathers' long root ends must lie under the row in front (length about
+  twice the row spacing) or they show as straight cuts (bricks), and the rank must put the front rows on top.
+- The folded wing stands off the flank more (`WING_T` 0.02, was 0.011) and shades the flank just under its edge; the
+  tertials arch a little higher over the rump and the rear of the boat and the short tail are held a little higher.
+- The neck is thick at its base and slimmer toward the head.
+- White plumage under the game's ACES tone mapping burns out flat: the white is a little darker (0xDCDBD6), the shading
+  cooler (0xAEB5BC), the occlusion stronger (`finish` floor 0.22) and the neck and head get a faint velvet of tiny
+  feathers in the paint, so the light shows the form. The feather atlas (the flying wing) matches.
+- The cygnet: a rounder egg of down, and in the game a shorter, thicker neck (`modelSpec.baby.neck` [0.32, 1.6]).
+- A quick check before a run: raymarching `shape()` from the side with numpy (the step capped at 5 mm: outside its
+  boxes `local()` returns 1 m) and shading `paint()` with `detail()` shows the paint and the feather layout in a
+  minute, without Blender.
+
+The golden retriever (`VOXEL=0.0035 TRIS=5000 TEX=1024`, about 6 minutes on a quiet machine). The breeds
+(`dogkit.py`) use `dog.trunk`, `neck`, `head`, `fleg`, `hleg`, `flow`, `puppy_head` and `K` bare, so everything new is
+the golden's own and the breeds' models were not re-exported (they are unchanged):
+- A thick coat over the shared body (`trunk_g`, `neck_g`, `fleg_g`, `hleg_g`, `head_g`, used by `shape()`, `parts()`
+  and the puppy's offsets): 9 mm over the body, more in the ruff and on the chest and the sides of the haunches,
+  4 to 10 mm down the legs, a broader skull, full cheeks and muzzle sides and a clearer stop (the forehead rising over
+  the eyes).
+- Longer, fuller feathering: the fringes behind the forelegs and the trousers, the underline, the bib, the ear's
+  fringe and a deeper flag on the tail. A thin wavy fringe edge breaks into dark teeth at this voxel size: keep the
+  wave gentle and the edge at least about 0.6 of its root thickness. The tail's wisps (cards) are in the pale column:
+  darker wisps over the pale flag hung under it like a comb.
+- Golden tones of its own (`KG`): a rich gold with darker red-gold along the back, over the skull and on the ears,
+  broad soft clouds of lighter and darker gold, pale gold to cream feathering (it read as flat light yellow), darker
+  brown eyes, longer and broader coat strokes, longer fur shells (`FUR` len 0.068, the puppies' 1.75 times) and the
+  strand texture of the cards in the same tones.
+- The puppy: bigger paws (its offsets widen and lengthen each paw about its middle), fluffier, the fur kept short round
+  its eyes (the longer down fell over them).
