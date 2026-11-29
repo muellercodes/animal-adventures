@@ -11,7 +11,7 @@ import carnivore as CV
 from carnivore import local, local_n, mirror, groove, mix, hexc, rnd, wsum
 
 ID = 'dog'
-BOUNDS = (V(-0.17, 0.0, -0.69), V(0.17, 0.79, 0.62))
+BOUNDS = (V(-0.18, 0.0, -0.69), V(0.18, 0.8, 0.62))
 BAKE_DIST = (0.006, 0.02, 0.05)
 DISSOLVE_DEGENERATE = True
 TAIL_RINGS = 0
@@ -31,7 +31,7 @@ EAR_N = nrm(EAR_N - EAR_A * np.dot(EAR_N, EAR_A))
 EAR_C = np.cross(EAR_N, EAR_A)          # across the ear, toward the front
 EAR_L, EAR_W = 0.1, 0.04
 # the ear's feathering (part of the sculpt): how far it reaches past the back edge, the front edge and the tip
-EAR_FR, EAR_FF, EAR_FE = 0.016, 0.005, 0.011
+EAR_FR, EAR_FF, EAR_FE = 0.022, 0.007, 0.016          # (round 19: longer feathering, was 0.016, 0.005, 0.011)
 EAR_M = EAR_W + EAR_FR + 0.004          # half width of the ear with its feathering, for masks
 XF, XH = 0.077, 0.081
 PAW_F = V(XF, 0.0, 0.187)
@@ -114,7 +114,7 @@ TAIL = [(0.507, -0.36, 0.028), (0.5, -0.39, 0.026), (0.477, -0.435, 0.0235), (0.
 
 # the flag: the feathering under the tail is part of the sculpt (a deep fin of coat, deepest in the middle), the fur
 # shells and a few wisps (cards) along its lower edge finish it
-FLAG = [0.0, 0.006, 0.018, 0.028, 0.034, 0.034, 0.029, 0.018, 0.0]
+FLAG = [0.0, 0.008, 0.024, 0.037, 0.045, 0.045, 0.038, 0.024, 0.0]      # (round 19: a fuller flag, 1.33 times)
 
 
 def _tail_keys():
@@ -245,7 +245,7 @@ def drop_ear(Q):
     cc = c - 0.006 * u - 0.004 * np.sin(np.pi * u)            # the tip swings a little forward
     k = np.clip(cc / np.maximum(hw, 1e-4), -1.3, 1.3)
     mid = -0.009 * k * k + 0.01 * u * u + 0.004 * u           # cupped round the cheek, the lower part off it
-    th = 0.0065 * (1 - u) + 0.0042 * u
+    th = 0.0078 * (1 - u) + 0.0052 * u                       # (round 19: a thicker coat over the leather)
     th = th * (1 - 0.35 * k * k)
     d_out = np.abs(cc) - hw
     d_th = np.abs(n - mid) - np.maximum(th, 0.0015)
@@ -354,47 +354,93 @@ def feathering(P):
     """the fringe down the backs of the forelegs, the trousers behind the thighs, the bib on the chest and the wavy
     fringe along the underline"""
     Q = mirror(P)
-    fl = _fringe(Q, V(XF, 0.31, 0.11), V(XF, 0.11, 0.144), XF - 0.002, 0.072, 0.036, 0.012, 0.7)
-    tr = _fringe(Q, V(XH - 0.012, 0.47, -0.38), V(XH - 0.004, 0.26, -0.318), XH - 0.012, 0.034, 0.024, 0.032, 1.9)
+    # (round 19: all of it longer and fuller, a golden's coat)
+    fl = _fringe(Q, V(XF, 0.31, 0.11), V(XF, 0.1, 0.144), XF - 0.002, 0.088, 0.044, 0.015, 0.7)
+    tr = _fringe(Q, V(XH - 0.012, 0.48, -0.385), V(XH - 0.004, 0.24, -0.318), XH - 0.012, 0.052, 0.034, 0.038, 1.9)
     # the underline: from between the elbows back to the loin, hanging below the chest and the belly
     x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]
     yb = np.interp(z, [-0.14, -0.06, 0.04, 0.12, 0.2], [0.385, 0.36, 0.322, 0.302, 0.31]).astype(F)
     wave = 0.75 + 0.15 * np.sin(z * 120.0 + 0.6) + 0.1 * np.sin(z * 290.0 + 2.0)
-    drop = 0.03 * sstep(-0.13, -0.04, z) * sstep(0.21, 0.13, z) * wave
+    drop = 0.046 * sstep(-0.13, -0.04, z) * sstep(0.21, 0.13, z) * wave
     bl = np.maximum(np.maximum(yb - drop - y, y - yb - 0.03), np.abs(x) - 0.07 + 0.25 * np.maximum(yb - y, 0))
     bl = smax(bl, np.maximum(-0.14 - z, z - 0.2), 0.02)
     # the bib: longer hair over the breastbone and down between the forelegs
-    bib = ellipsoid(Q, V(0.0, 0.405, 0.268), V(0.05, 0.075, 0.028))
+    bib = ellipsoid(Q, V(0.0, 0.402, 0.268), V(0.058, 0.085, 0.03))
     return smin(smin(np.minimum(fl, tr), bl, 0.01), bib, 0.02)
+
+
+# ---------- round 19: the golden's thick coat ----------
+# A golden retriever's double coat stands well off its body: the shared trunk, neck and legs (the breeds use them as
+# they are) are wrapped here in a layer of coat, thickest in the ruff round the neck and on the chest, the shoulders and
+# the haunches, thin down the lower legs; the cheeks are fuller and the skull a little broader under its coat.
+def _coat(Q):
+    x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]
+    c = 0.009 + 0.008 * sstep(0.15, 0.3, z) * sstep(0.36, 0.48, y)              # ruff and chest
+    c = c + 0.004 * sstep(-0.2, -0.32, z) * sstep(0.3, 0.42, y) * sstep(0.04, 0.08, x)   # haunches (the sides)
+    return c * sstep(0.26, 0.36, y)
+
+
+def _legcoat(Q):
+    y = Q[:, 1]
+    return 0.0042 + 0.0058 * sstep(0.2, 0.4, y)
+
+
+def trunk_g(P):
+    return trunk(P) - _coat(mirror(P))
+
+
+def neck_g(P):
+    return neck(P) - (0.012 + 0.006 * sstep(0.62, 0.52, mirror(P)[:, 1]))
+
+
+def fleg_g(P):
+    return fleg(P) - _legcoat(mirror(P))
+
+
+def hleg_g(P):
+    return hleg(P) - _legcoat(mirror(P))
+
+
+def head_g(P):
+    """the head under its coat: a little broader over the skull, full cheeks of short hair below the ears"""
+    Q = mirror(P)
+    L = HF.loc(Q)
+    d = head(P)
+    skull = sstep(0.11, 0.08, L[:, 2]) * sstep(-0.035, 0.0, L[:, 1])
+    d = d - 0.006 * skull
+    d = smin(d, ellipsoid(L, V(0.05, -0.03, 0.045), V(0.026, 0.036, 0.044)), 0.018)
+    d = smin(d, ellipsoid(L, V(0.026, -0.032, 0.165), V(0.017, 0.026, 0.05)), 0.014)
+    return d
 
 
 # ---------- assembled ----------
 def parts(P):
     ca, li, ba = eye_parts(P)
     pw, cl = paws(P)
-    return {'trunk': trunk(P), 'neck': neck(P), 'head': head(P), 'ear': ear(P), 'lids': li, 'ball': ba, 'fleg': fleg(P), 'hleg': hleg(P),
+    return {'trunk': trunk_g(P), 'neck': neck_g(P), 'head': head_g(P), 'ear': ear(P), 'lids': li, 'ball': ba, 'fleg': fleg_g(P), 'hleg': hleg_g(P),
             'paw': pw, 'claw': cl, 'tail': tail(P)}
 
 
 def shape(P):
-    d = trunk(P)
-    d = smin(d, local(P, (-0.17, 0.3, -0.06), (0.17, 0.79, 0.45), neck), 0.07)
-    h = local(P, (-0.13, 0.55, 0.27), (0.13, 0.79, 0.62), head)
+    # (round 19: the golden's coated body: trunk_g, neck_g, head_g, fleg_g, hleg_g)
+    d = trunk_g(P)
+    d = smin(d, local(P, (-0.17, 0.3, -0.06), (0.17, 0.79, 0.45), neck_g), 0.07)
+    h = local(P, (-0.13, 0.55, 0.27), (0.13, 0.79, 0.62), head_g)
     ca, li, ba = local_n(P, (-0.08, 0.68, 0.39), (0.08, 0.75, 0.48), eye_parts, 3)
     h = smin(h, li, 0.005)
     h = smax(h, -ca, 0.0018)
     h = smin(h, ba, 0.001)
     d = smin(d, h, 0.035)
     d = smin(d, local(P, (-0.13, 0.58, 0.3), (0.13, 0.79, 0.46), ear), 0.012)
-    fl = local(P, (-0.16, -0.01, 0.02), (0.16, 0.62, 0.32), fleg)
+    fl = local(P, (-0.16, -0.01, 0.02), (0.16, 0.62, 0.32), fleg_g)
     d = smin(d, fl, 0.045)
-    hl = local(P, (-0.17, -0.01, -0.47), (0.17, 0.66, -0.06), hleg)
+    hl = local(P, (-0.17, -0.01, -0.47), (0.17, 0.66, -0.06), hleg_g)
     d = smin(d, hl, 0.05)
     pw, cl = local_n(P, (-0.13, -0.01, -0.32), (0.13, 0.07, 0.24), paws, 2)
     d = smin(d, pw, 0.012)
     d = np.minimum(d, cl)
     d = smin(d, local(P, (-0.06, 0.26, -0.69), (0.06, 0.55, -0.32), tail), 0.03)
-    d = smin(d, local(P, (-0.15, 0.08, -0.45), (0.15, 0.52, 0.32), feathering), 0.008)
+    d = smin(d, local(P, (-0.15, 0.06, -0.46), (0.15, 0.53, 0.33), feathering), 0.008)
     return d
 
 
@@ -529,7 +575,7 @@ def fix_weights(W, wpos, names, G, weld):
         W[on] = W[on] * (1 - k) + rows * k
     # ears ride on the ear bones, blending into the head at the fold
     a, c, n = ear_coords(Pm)
-    on = (drop_ear(Pm) < 0.003) & (a > -0.006) & (head(wpos) > -0.002)
+    on = (drop_ear(Pm) < 0.003) & (a > -0.006) & (head_g(wpos) > -0.002)
     k = sstep(-0.004, 0.02, a)
     for s, sg in (('L', 1), ('R', -1)):
         CV.set_part(W, bi, on & (x * sg > 0), 'ear' + s, k)
@@ -623,6 +669,14 @@ K = {
 }
 
 
+# round 19: the golden's own coat colors: a rich gold, darker red-gold along the back, over the skull and on the ears,
+# lighter on the sides, the feathering pale gold to cream (was a flat light yellow-gold)
+KG = {
+    'gold': hexc(0xB97A36), 'goldDk': hexc(0x8E5522), 'goldLt': hexc(0xCE9550), 'cream': hexc(0xDDB574), 'pale': hexc(0xE8CB92),
+    'muzzle': hexc(0xC68C4C), 'earDk': hexc(0x84501F),
+}
+
+
 def _lenk(Pm):
     """stroke length factor: short on the face and paws, long on the body, longest on the feathering and the ears"""
     L = HF.loc(Pm)
@@ -642,7 +696,8 @@ def _strands(P, N, R):
     key = (len(P), float(P[:7].sum()))
     if key not in _scache:
         dens = 0.92 * (1 - R['nose']) * (1 - R['ball']) * (1 - R['claw']) * (1 - R['pad']) * (1 - 0.7 * R['lip']) * sstep(EYE.r + 0.003, EYE.r + 0.008, R['eyeD'])
-        _scache[key] = CV.strands(P, N, dens, flow, 0.0055, 0.008, 0.016, 0.0009, seed=91, lenk=lambda Q: _lenk(mirror(Q)))
+        # (round 19: longer, broader strokes, was 0.0055, 0.008, 0.016, 0.0009: a golden's long coat)
+        _scache[key] = CV.strands(P, N, dens, flow, 0.0065, 0.011, 0.024, 0.0011, seed=91, lenk=lambda Q: _lenk(mirror(Q)))
     return _scache[key]
 
 
@@ -675,17 +730,21 @@ def paint(P, N, c):
     M = _markings(R, Pm, N)
     n1 = fbm(Pm * 8, 3, 11)
     n2 = fbm(Pm * 40, 3, 12)
-    col = np.tile(K['gold'], (len(P), 1))
-    col = mix(col, K['goldLt'], sstep(0.2, -0.4, N[:, 1]) * 0.5)
-    col = mix(col, K['goldDk'], M['saddle'] * 0.55)
+    col = np.tile(KG['gold'], (len(P), 1))
+    col = mix(col, KG['goldLt'], sstep(0.2, -0.4, N[:, 1]) * 0.5)
+    col = mix(col, KG['goldDk'], M['saddle'] * 0.6)
+    # (round 19: broad soft clouds of lighter and darker gold through the coat, as a real golden's)
+    n0 = fbm(Pm * 3.5, 3, 13)
+    col = mix(col, KG['goldDk'], sstep(0.55, 0.8, n0) * 0.3 * (1 - M['pale']))
+    col = mix(col, KG['goldLt'], sstep(0.45, 0.2, n0) * 0.3)
     col *= (0.93 + 0.14 * n1)[:, None]
     # face: a little paler muzzle and brows, the darker gold over the skull
-    col = mix(col, K['muzzle'], M['muzzle'] * 0.45 + M['brow'] * 0.35)
-    col = mix(col, K['goldDk'], R['head'] * sstep(0.4, 0.9, N[:, 1]) * sstep(0.1, 0.06, L[:, 2]) * 0.3)
+    col = mix(col, KG['muzzle'], M['muzzle'] * 0.45 + M['brow'] * 0.35)
+    col = mix(col, KG['goldDk'], R['head'] * sstep(0.4, 0.9, N[:, 1]) * sstep(0.1, 0.06, L[:, 2]) * 0.4)
     # ears a shade darker and richer
-    col = mix(col, K['earDk'], R['ear'] * 0.5)
+    col = mix(col, KG['earDk'], R['ear'] * 0.6)
     # pale feathering
-    pal = mix(np.tile(K['cream'], (len(P), 1)), K['pale'], n2 * 0.6)
+    pal = mix(np.tile(KG['cream'], (len(P), 1)), KG['pale'], n2 * 0.6)
     col = mix(col, pal, M['pale'] * 0.85)
     # bare parts: nose, lips, eye rims, pads, claws
     col = mix(col, K['lip'], R['lip'] * 0.55)
@@ -722,7 +781,8 @@ def finish(C, ao, valid):
 
 
 # ---------- coat: fur shells ----------
-FUR = {'len': 0.055, 'n': 5, 'lean': 1.35, 'tile': 0.0018, 'babyLen': 1.6, 'babyLean': 0.4, 'shade': 0.62, 'quality': 80}
+# (round 19: a longer coat, longest in the feathering, the ruff and the flag; the puppies' fluffier)
+FUR = {'len': 0.068, 'n': 5, 'lean': 1.3, 'tile': 0.0018, 'babyLen': 1.75, 'babyLean': 0.4, 'shade': 0.6, 'quality': 80}
 
 
 def fur(P, N, c):
@@ -732,20 +792,20 @@ def fur(P, N, c):
     Pm, L = R['Pm'], R['L']
     y, z = Pm[:, 1], Pm[:, 2]
     M = _markings(R, Pm, N)
-    ln = np.full(len(P), 0.026, F)
-    ln = ln + 0.012 * sstep(0.2, 0.3, z) * sstep(0.62, 0.5, y) * (1 - R['head'])          # ruff and chest
-    ln = ln + 0.014 * M['pale']                                                               # feathering
+    ln = np.full(len(P), 0.032, F)
+    ln = ln + 0.018 * sstep(0.2, 0.3, z) * sstep(0.62, 0.5, y) * (1 - R['head'])          # ruff and chest
+    ln = ln + 0.022 * M['pale']                                                               # feathering
     leg = sstep(0.38, 0.25, y) * (1 - R['tail'])
     back = sstep(0.0, -0.6, N[:, 2])
     ln = ln * (1 - leg * (0.7 - 0.45 * back * sstep(0.12, 0.2, y)))
     hd = R['head']
     ln = ln * (1 - hd) + hd * (0.007 + 0.01 * sstep(0.04, 0.0, L[:, 2]) - 0.003 * sstep(0.13, 0.17, L[:, 2]))
     er = R['ear']
-    ln = ln * (1 - er) + er * (0.012 + 0.012 * sstep(0.3, 0.7, R['ea'] / EAR_L) + 0.01 * sstep(EAR_W * 0.5, EAR_W, np.abs(R['ec'])) + 0.012 * sstep(EAR_W, EAR_W + EAR_FR, np.abs(R['ec'])))
+    ln = ln * (1 - er) + er * (0.016 + 0.016 * sstep(0.3, 0.7, R['ea'] / EAR_L) + 0.012 * sstep(EAR_W * 0.5, EAR_W, np.abs(R['ec'])) + 0.014 * sstep(EAR_W, EAR_W + EAR_FR, np.abs(R['ec'])))
     tl = R['tail']
-    ln = ln * (1 - tl) + tl * (0.026 + 0.018 * sstep(0.2, -0.5, N[:, 1]) * sstep(0.05, 0.3, R['tt']) - 0.012 * sstep(0.85, 1.0, R['tt']))
+    ln = ln * (1 - tl) + tl * (0.03 + 0.026 * sstep(0.2, -0.5, N[:, 1]) * sstep(0.05, 0.3, R['tt']) - 0.012 * sstep(0.85, 1.0, R['tt']))
     ln = ln * (1 - R['paw'] * 0.6)
-    ln = ln * (1 - R['nose']) * (1 - R['lip']) * (1 - R['claw']) * (1 - R['pad'] * R['paw']) * sstep(EYE.r + 0.003, EYE.r + 0.009, R['eyeD'])
+    ln = ln * (1 - R['nose']) * (1 - R['lip']) * (1 - R['claw']) * (1 - R['pad'] * R['paw']) * sstep(EYE.r + 0.004, EYE.r + 0.014, R['eyeD'])
     dens = np.ones(len(P), F) * (1 - 0.3 * hd * sstep(0.15, 0.2, L[:, 2]))
     return np.clip(ln, 0, FUR['len']).astype(F), dens
 
@@ -762,7 +822,7 @@ def stats(P, N, c, col):
 def meta(st):
     p, r, d, lid = EYE.meta()
     return {
-        'eye': {'p': p, 'r': r, 'dir': d, 'lid': lid, 'iris': 0x5C3416, 'irisR': 0.9, 'pupilR': 0.46, 'rim': 0x1A0E06,
+        'eye': {'p': p, 'r': r, 'dir': d, 'lid': lid, 'iris': 0x3E220E, 'irisR': 0.9, 'pupilR': 0.46, 'rim': 0x1A0E06,
                 'lidCol': st['lidCol'], 'babyLidCol': 0xC8A070, 'babyIris': 0x2E2A2A},
         # the band sits high on the neck behind the jaw and sinks into the ruff (maxR: the slice must not catch the
         # chest or the ears)
@@ -770,7 +830,7 @@ def meta(st):
         'belly': [0.0, 0.41, -0.14],
         'mouth': [round(float(v), 4) for v in MOUTH],
         'tint': [1.0, 1.0, 1.0], 'babyTint': [1.0, 1.0, 1.0],
-        'rim': [0.22, 0.14, 0.06], 'flat': 0xC98C48,
+        'rim': [0.22, 0.14, 0.06], 'flat': 0xB97A36,
     }
 
 
@@ -871,7 +931,7 @@ def baby_offset(P, N, c):
     w = w * sstep(-0.02, 0.06, np.minimum(c['head'], c['neck']) - c['trunk']) * sstep(0.3, 0.16, z) * sstep(-0.52, -0.43, z)
     w = w * (1 - sstep(0.03, -0.005, c['tail']))
     # no feathering yet: the fringes on the legs and the belly, the trousers and the bib go back to the bare body
-    bare = lambda X: np.minimum(trunk(X), np.minimum(fleg(X), hleg(X)))
+    bare = lambda X: np.minimum(trunk_g(X), np.minimum(fleg_g(X), hleg_g(X)))
     b0 = bare(Q)
     fw = sstep(0.0005, 0.004, b0) * sstep(0.004, 0.0, feathering(Q)) * (1 - sstep(0.004, -0.002, c['ear']))
     d = d * (w * (1 - fw))[:, None]
@@ -894,6 +954,10 @@ def baby_offset(P, N, c):
     if on.any():
         dg = puppy_head(L[on], {k: v[on] for k, v in c.items()}, 1.0, (HF.loc(EYE.c[None])[0], EYE.r))
         d[on] += (HF.a[None] * dg[:, 2:3] + HF.u[None] * dg[:, 1:2] + V(1, 0, 0)[None] * dg[:, 0:1]) * hw[on][:, None]
+    # round 19: a puppy's big soft paws (wider and longer about each paw's middle on the ground, a little taller)
+    for c0 in (PAW_F, PAW_H):
+        near = sstep(0.075, 0.045, y) * sstep(0.06, 0.04, np.abs(Q[:, 0] - c0[0])) * sstep(0.075, 0.055, np.abs(z - c0[2] - 0.01))
+        d += (Q - V(c0[0], 0.0, c0[2] + 0.004)) * (V(0.2, 0.1, 0.2)[None] * near[:, None])
     d[:, 0] *= np.sign(P[:, 0] + 1e-9)
     return d.astype(F)
 
@@ -922,9 +986,10 @@ def baby_paint(P, N, c, col):
 # ---------- hair cards: the tail's feathering and whiskers ----------
 def hair_texture():
     import smallfur as SF
-    gold = [(0.0, (0.66, 0.43, 0.2)), (0.5, (0.8, 0.56, 0.28)), (1.0, (0.92, 0.76, 0.5))]
-    gold2 = [(0.0, (0.6, 0.38, 0.17)), (0.6, (0.76, 0.52, 0.25)), (1.0, (0.88, 0.7, 0.44))]
-    pale = [(0.0, (0.82, 0.62, 0.36)), (0.5, (0.92, 0.78, 0.52)), (1.0, (0.96, 0.88, 0.7))]
+    # (round 19: the deeper golden tones of the coat)
+    gold = [(0.0, (0.58, 0.36, 0.16)), (0.5, (0.73, 0.48, 0.22)), (1.0, (0.86, 0.66, 0.4))]
+    gold2 = [(0.0, (0.52, 0.31, 0.13)), (0.6, (0.68, 0.44, 0.2)), (1.0, (0.82, 0.62, 0.36))]
+    pale = [(0.0, (0.76, 0.55, 0.3)), (0.5, (0.86, 0.7, 0.45)), (1.0, (0.93, 0.82, 0.6))]
     wh = [(0.0, (0.1, 0.08, 0.07)), (1.0, (0.3, 0.26, 0.22))]
     cols = [dict(kind='hair', stops=wh, n=14, wid=1.6, end=(0.95, 1.0), wave=0.02, root=1.0),
             dict(kind='hair', stops=gold, n=60, wid=1.5, end=(0.45, 1.0), wave=0.14, root=0.04),
@@ -933,7 +998,7 @@ def hair_texture():
     return SF.strand_texture((256, 256), cols, seed=23)
 
 
-HAIR = {'size': (256, 256), 'cols': 4, 'base': (0.66, 0.43, 0.2), 'hi': (0.8, 0.56, 0.28), 'tip': (0.92, 0.76, 0.5), 'strands': 40,
+HAIR = {'size': (256, 256), 'cols': 4, 'base': (0.58, 0.36, 0.16), 'hi': (0.73, 0.48, 0.22), 'tip': (0.86, 0.66, 0.4), 'strands': 40,
         'root': 0.05, 'rough': 0.6, 'alpha': 0.3, 'seed': 23, 'quality': 78}
 
 

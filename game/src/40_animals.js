@@ -2147,7 +2147,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       // body with the head resting on the back
       modelSpec: {
         anim: { wing: WA.wing, sleepNeck: [[-0.66, 0.12], [-1.03, -0.49], [0.01, -1.14], [-1.25, -0.85]] },
-        baby: { muzzle: 0.45, fluff: 0, wing: 0.04, eye: 1.0, neck: [0.52, 1.45] },
+        // round 19: the re-sculpted swan's head is 1.2 times bigger (so its face reads), so the cygnet's head grows a
+        // little less with it; a cygnet's neck is short and thick, not a long tube
+        baby: { muzzle: 0.45, fluff: 0, wing: 0.04, eye: 1.0, head: 1.32, neck: [0.32, 1.6] },
       },
       eyes: [{ bone: 'head', p: [0.026, 1.023, 0.41], r: 0.0065, dir: [0.9, 0.2, 0.25], col: 0x120A06 }],
       mouth: [0, 0.95, 0.565],
