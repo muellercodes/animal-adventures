@@ -1992,7 +1992,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         neck: ['neck', 'neck2', 'head'], neckDist: [0.45, 0.35, 0.2], eatPitch: 0.3, eatMax: 2.4, peck: 0.12, peckRate: 3, eatElev: [-45, -80, -85], eatY: 0.015,
         flyElev: [8, 4, -8], flyPitch: 0.05, floatDepth: 0, swimDrop: 0.18, swimEatPitch: 0.15,
         tail: 'tail', tailWag: 0.25, wing: W.wing, canFly: true, flyLegs: [-0.25, -0.9, 2.8], flyFlex: 1.6, jumpFlap: 0.6,
-        paddleY: 0.4, paddleZ: 0.35,
+        paddleY: 0.4, paddleZ: 0.35, dabble: true,   // (round 19: it tips up to dabble)
         sleepNeck: [[0.95, 2.9], [0.1, 0.25], [0.3, 0.2]],
       },
       baby: { head: 1.6, muzzle: 0.58, eye: 1.12, neck: [0.6, 1.25], body: [1.1, 1.15, 0.85], leg: [0.8, 1.3], tail: 0.35, wing: 0.42, fluff: 0.006 },
@@ -2159,6 +2159,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         flyElev: [12, 6, 2, -12], flyPitch: 0.06, floatDepth: 0, swimDrop: 0.33, swimEatPitch: 0.1,
         tail: 'tail', tailWag: 0.15, wing: W.wing, canFly: true, flyLegs: [-0.2, -1.2, 2.8], flyFlex: 1.6, jumpFlap: 0.5,
         paddleY: 0.25, paddleZ: 0.3, lookAmp: 0.6, lookDist: [0.3, 0.3, 0.2, 0.2],
+        fl: { bias: 4, bob: 0.03, sweep: 8 }, dabble: true,   // (round 19: deep slow beats; it upends to feed)
         sleepNeck: [[0.2, 1.1], [1.6, 0.5], [0.5, 0.3], [0.3, 0.1]],
       },
       baby: { head: 1.55, muzzle: 0.6, eye: 1.1, neck: [0.55, 1.3], body: [1.12, 1.15, 0.85], leg: [0.8, 1.3], tail: 0.35, wing: 0.4, fluff: 0.012 },
@@ -2349,7 +2350,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         bob: 0.006, waddle: 0.04, yawSway: 0.04, headBob: 1.0,
         neck: ['neck', 'neck2', 'head'], neckDist: [0.45, 0.35, 0.2], eatPitch: 0.45, eatMax: 2.4, peck: 0.25, peckRate: 2.5, eatElev: [-40, -75, -85], eatY: 0.025,
         tail: 'tail', tailWag: 0.2, wing: W.wing, canFly: false, jumpFlap: 0.75, runPitch: 0.15,
-        lookPeriod: 1.6, lookRate: 9, lookAmp: 0.9,
+        lookPeriod: 1.6, lookRate: 9, lookAmp: 0.9, scratch: true,   // (round 19: scratches the ground for food)
         sleepNeck: [[0.95, 2.8], [0.1, 0.3], [0.35, 0.2]],
       },
       baby: { head: 1.6, muzzle: 0.6, eye: 1.12, neck: [0.6, 1.25], body: [1.12, 1.15, 0.92], leg: [0.8, 1.25], tail: 0.2, wing: 0.4, fluff: 0.008, roles: { comb: 'horn' } },
@@ -2524,6 +2525,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         tail: 'tail', tailWag: 0.1, wing: W.wing, canFly: true, flyLegs: [-0.2, -0.9, 1.6], flyFlex: 1.0, jumpFlap: 0.6, flyTail: 0.1,
         lookPeriod: 4.2, lookRate: 4, lookAmp: 1.6, lookDist: [0.25, 0.75],
         sleepNeck: [[0.25, 0], [0.2, 0]], sitDrop: 0.25, sleepTail: 0.45,
+        // round 19: slow, deep, buoyant beats with short glides; it lands with its body upright (the game doesn't tip an
+        // owl's body by its sink rate: noVyPitch)
+        fstyle: 'owl', noVyPitch: true, landPitch: -0.3,
       },
       baby: { head: 1.3, muzzle: 0.75, eye: 1.05, ear: 0.35, body: [1.15, 1.08, 1.05], leg: [0.8, 1.2], tail: 0.3, wing: 0.5, fluff: 0.012 },
       // owlet: white fluffy down with faint gray barring, pale facial disc
@@ -2690,6 +2694,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         tail: 'tail', tailWag: 0.2, wing: W.wing, canFly: true, flyLegs: [-0.15, -0.9, 1.6], flyFlex: 1.0, jumpFlap: 0.6, flyTail: -0.05, standTail: 0.08,
         lookPeriod: 2.6, lookRate: 5, lookAmp: 1.0,
         sleepNeck: [[0.9, 2.8], [0.5, 0.2]], sleepLevel: 0.5, sleepTail: 0.35, sitDrop: 0.8,
+        fl: { bias: -12, sweep: 6 },   // (round 19: a parrot's quick beats are mostly below its body)
       },
       baby: { head: 1.5, muzzle: 0.72, eye: 1.1, neck: [0.7, 1.2], body: [1.12, 1.12, 0.88], leg: [0.8, 1.25], tail: 0.22, wing: 0.45, fluff: 0.006 },
       // macaw chick: pale pinkish-gray down with a few red pinfeathers on the head and back
@@ -5394,6 +5399,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         tail: 'tail', tailWag: 0.25, wing: W.wing, canFly: true, flyLegs: [-0.2, -0.9, 1.6], flyFlex: 1.0, jumpFlap: 0.0, flyTail: 0.05, standTail: 0.1,
         lookPeriod: 1.3, lookRate: 9, lookAmp: 1.2,
         sleepNeck: [[0.8, 2.7], [0.45, 0.2]], sleepLevel: 0.6, sleepTail: 0.25, sitDrop: 0.85,
+        fstyle: 'bound',   // (round 19: a few quick beats, then a dip with the wings tucked in)
       },
       baby: { head: 1.4, muzzle: 0.75, eye: 1.08, neck: [0.8, 1.15], body: [1.15, 1.12, 0.92], leg: [0.85, 1.15], tail: 0.35, wing: 0.55, fluff: 0.002 },
       // chick: fluffier, a dull sooty cap and bib, grayer cheeks, a short tail and the yellow gape
@@ -5453,7 +5459,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       neck: ['neck', 'head'], neckDist: [0.55, 0.45], eatPitch: 0.6, eatDrop: 0.004 * k, eatMax: 2.2, peck: 0.16, peckRate: 3.2, eatElev: [-55, -85], eatY: 0.003 * k,
       flyElev: [10, -6], flyPitch: 0.0, standPitch: -0.45, standElev: [62, -4], runPitch: 0.08,
       tail: 'tail', tailWag: 0.25, wing: W.wing, canFly: true, flyLegs: [-0.2, -0.9, 1.6], flyFlex: 1.0, jumpFlap: 0.0, flyTail: 0.05, standTail: 0.1,
-      lookPeriod: 1.3, lookRate: 9, lookAmp: 1.2,
+      lookPeriod: 1.3, lookRate: 9, lookAmp: 1.2, fstyle: 'bound',   // (round 19)
       sleepNeck: [[0.8, 2.7], [0.45, 0.2]], sleepLevel: 0.6, sleepTail: 0.25, sitDrop: 0.85,
     };
     if (o.crest) Object.assign(A0, { crest: 'crest', crestHappy: 0.35, crestSleep: 0.7, crestFly: -0.25 });
@@ -5567,6 +5573,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       eye: { r: 0.0024 * 2.0, iris: 0x18120E },
       crest: { n: 7, bone: [0, 0.084, 0.036], y: [0.0872, 0.0876], z: [0.036, 0.024], pitch: [34, 14], len: [0.01, 0.015], wid: [0.006, 0.005], cell: 6 },
       wing: { s: 0.25, prim: 0.95, wid: 1.25, tip: 0.4 },
+      anim: { fstyle: 'flap' },   // (round 19: a blue jay flies with steady rowing beats, no bounds)
       tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.07 * k, 0.0165 * k, 16, -3, (i, u) => (Math.abs(u) > 0.8 ? 7 : 5), { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: 0.16, curl: 0.03, tip: md ? undefined : 0.85 }),
       down: [0x6E7488, 0x8A90A2],
       paint(q, C) {
@@ -5849,7 +5856,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const k = 0.72, s = scaleBird(SPEC.eagle(), k), S3 = (a) => a.map((v) => v * k);
     const K = { black: hex(0x16161C), sheen: hex(0x2C2E48), dk: hex(0x0A0A0E) };
     delete s.anim.grab;
-    Object.assign(s.anim, { standPitch: -0.32, walk: 0.6, run: 1.7, waddle: 0.06, soar: { climb: 0.7, every: 4.5, beats: 4 }, lookPeriod: 2.2, lookRate: 6 });
+    Object.assign(s.anim, { standPitch: -0.32, walk: 0.6, run: 1.7, waddle: 0.06, soar: { climb: 0.7, every: 4.5, beats: 4 }, lookPeriod: 2.2, lookRate: 6, headBob: 0.5 });   // (round 19: headBob)
     s.eyes = [Object.assign(s.eyes[0], { iris: 0x1E140E, irisR: 0.92, pupilR: 0.45, rim: 0x0A0806, babyIris: 0x2A2420 })];
     const billKeys = [[0, 0.392, 0.24, 0.016, 0.018, 0.016], [0, 0.39, 0.262, 0.013, 0.015, 0.013], [0, 0.384, 0.284, 0.009, 0.011, 0.009], [0, 0.375, 0.302, 0.005, 0.006, 0.005], [0, 0.366, 0.313, 0.0015, 0.002, 0.0015]];
     s.accent = [{ kind: 'loft', bone: 'head', segs: 10, cap0: 2, cap1: 2, capLen1: 0.4, col: 0x141416, babyCol: 0x3A3632, keys: billKeys.map((a) => a.map((v) => v * k)) },
@@ -5934,7 +5941,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     s0.mouth = [0, 0.205, 0.318];
     s0.size = { length: 0.5, height: 0.34, radius: 0.1, eyeHeight: 0.274 };
     s0.feathers = (rest, md) => ({ tex: [256, 128], rough: 0.9, list: [], paint(u, t, C) { cset(C, K.brown); }, babyPaint: downFeather(hex(0x6A5038), hex(0x7E6448), null) });
-    Object.assign(s0.anim, { walk: 0.8, run: 2.6, eatPitch: 0.6, eatElev: [-20, -40, -50], eatY: 0.02, peck: 0.3, peckRate: 1.8, jumpFlap: 0, runPitch: 0.05, headBob: 0.4, lookAmp: 0.6,
+    Object.assign(s0.anim, { scratch: false, walk: 0.8, run: 2.6, eatPitch: 0.6, eatElev: [-20, -40, -50], eatY: 0.02, peck: 0.3, peckRate: 1.8, jumpFlap: 0, runPitch: 0.05, headBob: 0.4, lookAmp: 0.6,
       sleepNeck: [[0.6, 1.8], [0.2, 0.3], [0.3, 0.2]] });
     s0.paint = (P, C) => {
       cset(C, P.part === 'leg' ? K.leg : K.brown);
@@ -5991,7 +5998,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       paint(u, t, C) { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); if (kk === 5) vane(s2, t, C, K.tuft, hex(0xC8C4B8), hex(0xB0ACA0)); else vane(s2, t, C, kk === 0 ? K.pale : K.gray, K.pale, K.grayDk); },
       babyPaint: downFeather(hex(0x8A8A8A), hex(0xA0A0A0), null),
     });
-    Object.assign(s0.anim, { walk: 0.55, run: 1.5, stride: 0.2, waddle: 0.12, bob: 0.01, headBob: 0.5, peckRate: 1.4, eatElev: [-30, -60, -70], jumpFlap: 0.5, lookPeriod: 2.4, lookRate: 4 });
+    Object.assign(s0.anim, { scratch: false, walk: 0.55, run: 1.5, stride: 0.2, waddle: 0.12, bob: 0.01, headBob: 0.5, peckRate: 1.4, eatElev: [-30, -60, -70], jumpFlap: 0.5, lookPeriod: 2.4, lookRate: 4 });
     s0.paint = (P, C) => {
       cset(C, P.part === 'leg' ? K.leg : K.gray);
       if (P.part !== 'leg') { cmix(C, K.grayDk, sstep(0.3, 0.9, P.ny) * 0.4); cmix(C, K.pale, sstep(-0.2, -0.8, P.ny) * 0.5); }
@@ -6287,7 +6294,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         neck: ['neck', 'head'], neckDist: [0.6, 0.4], eatPitch: 1.0, eatDrop: 0.03 * k, eatMax: 2.2, peck: 0.12, peckRate: 2.5, eatElev: [-60, -80], eatY: 0.03 * k,
         flyElev: [20, -12], flyPitch: 0.05, standPitch: -0.5, standElev: [56, -6],
         tail: 'tail', tailWag: 0.2, wing: W.wing, canFly: true, flyLegs: [-0.15, -0.9, 1.6], flyFlex: 1.0, jumpFlap: 0.6, flyTail: -0.05, standTail: 0.12,
-        lookPeriod: 2.4, lookRate: 5, lookAmp: 1.1,
+        lookPeriod: 2.4, lookRate: 5, lookAmp: 1.1, fl: { bias: -6 },   // (round 19)
         sleepNeck: [[-0.35, 0], [0.35, 0]], sleepLevel: 0.5, sleepTail: 0.35, sitDrop: 0.8,
         crest: 'crest', crestHappy: 0.3, crestSleep: 1.35, crestFly: 0.45,
       },
@@ -10053,6 +10060,34 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     // posed exactly as before.
     const GF = W && W.gfold ? W.gfold : null, GK = ['hum', 'elb', 'wri', 'roll', 'pitch', 'yaw'];
     const gfC = GF ? { d: GF.d.slice() } : null;
+    // ----- round 19: how real birds move. Everything new here is for the birds only (RB): the fruit bat and the
+    // pterodactyl crawl on their folded arms (CR) and move exactly as before.
+    // Flight styles (anim.fstyle): 'flap' steady beats (ducks, the swan, parrots, the flamingo, the puffin), 'bound'
+    // (small songbirds: a few quick beats, then the wings tucked in for a moment while the body dips, then again),
+    // 'soar' (anim.soar: the eagles, the raven and the toucan flap a few times and glide, the hand's primaries spread
+    // like fingers), 'owl' (slow, deep, buoyant beats with short glides) and 'hover' (the hummingbird, as before).
+    // anim.fl: { D: share of the beat that is the downstroke, bob: body rise and fall per beat (body heights), sweep:
+    // the wing's forward sweep on the downstroke (deg), bias: the stroke's middle (deg, + up), splay: primaries spread
+    // apart when gliding (deg), bound: [beats, seconds tucked] }.
+    const RB = !!W && !CR;
+    const SPc = RB && typeof SPECIES !== 'undefined' ? SPECIES[A.id] : null;
+    const HOPS = !!(SPc && SPc.hop), FS = !RB ? null : HV ? 'hover' : P.fstyle || (SO ? 'soar' : 'flap');
+    const FL = Object.assign({ D: 0.56, bob: 0.035, sweep: 9, bias: 0, splay: 0, bound: [3, 0.2] },
+      FS === 'owl' ? { D: 0.5, bob: 0.07, sweep: 6, splay: 8 } : FS === 'soar' ? { D: 0.58, bob: 0.025, splay: 12 } : FS === 'bound' ? { bob: 0.05 } : null, P.fl);
+    const BH = A.spec.size.height;
+    // the hand's flight feathers (the primaries, on whandL), spread apart in a glide: outer ones forward, inner ones back
+    const priW = RB ? W.fb.map((f) => (B[f.name] && B[f.name].parent === B.whandL ? 1 : 0)) : null;
+    if (priW) { const n = priW.filter(Boolean).length; let j = 0; for (let i = 0; i < priW.length; i++) if (priW[i]) { priW[i] = 0.35 - 1.35 * (n > 1 ? j / (n - 1) : 1); j++; } }
+    // takeoff (tkT: seconds since flight started), landing (lnd: the flare before touchdown), settling after touchdown
+    // (setT), the bound cycle (bt), banking (bank), idle moves (act: which, actT: seconds into it, actN: seconds to the
+    // next), hops (hopT: seconds since a hop landed)
+    Object.assign(S, { pm: 'ground', tkT: 9, setT: 9, lnd: 0, bt: 0, bndK: 0, bank: 0, act: 0, actL: 0, actT: 0, actD: 1, actN: 4 + R.rnd * 6, actS: 1, actK: 0, hopT: 9, wasFly: 0, tilt: 0 });
+    const ACT_D = [2.6, 2.0, 1.1, 2.2, 1.5, 0.7, 2.2, 3.0, 1.6, 1.6];   // (the idle moves' lengths, s)
+    // (a look target that steps: held, then a quick jump to the next, every per seconds; -amp..amp)
+    const birdLook = (tt, sd, per, amp) => {
+      const x = tt / per + sd * 13, k = Math.floor(x), q = (sd * 1000) | 0;
+      return lerp(hash3(k, 7, q) - 0.5, hash3(k + 1, 7, q) - 0.5, sstep(0, 0.05, x - k)) * 2 * amp;
+    };
     // neck poses come from the rig's current rest skeleton (recomputed when the age changes):
     // eating on the ground (body pitched forward) and on the water (body dropped); flight, swim, stand from segment elevations
     // (round 12: grownStance { pitch, elev, tail }, the grown-up's own stance over the species' (the rooster stands
@@ -10098,9 +10133,10 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const qW = new THREE.Quaternion(), qF = new THREE.Quaternion(), qY = new THREE.Quaternion(), qC = new THREE.Quaternion();
     // spread orientation: twist about the span, then flap roll, then yaw. folded orientation: drape about the folded length, then pitch, then yaw.
     // the two are slerped by the fold amount. bodyPitch keeps the spread wing level in root space.
-    function wingPose(w, mir, f, flapRoll, twist, g, bodyPitch) {
+    // (round 19, the birds: swp sweeps the spread wing forward (rad, + back), spl spreads the primaries apart (rad))
+    function wingPose(w, mir, f, flapRoll, twist, g, bodyPitch, spl, swp) {
       const F = W.fold, sp = W.spread, fo = GF ? gfC : W.folded;
-      eS.set(sp.pitch * DEG + twist, sp.yaw * DEG, sp.roll * DEG + flapRoll);
+      eS.set(sp.pitch * DEG + twist, sp.yaw * DEG + (swp || 0), sp.roll * DEG + flapRoll);
       if (HG && hangK > 0) eF.set(lerp(fo.pitch, HG.wrap.pitch, hangK) * DEG, lerp(fo.yaw, HG.wrap.yaw, hangK) * DEG, lerp(fo.roll, HG.wrap.roll, hangK) * DEG + flapRoll * 0.3);
       else eF.set(fo.pitch * DEG, fo.yaw * DEG, fo.roll * DEG + flapRoll * 0.3);
       qW.setFromEuler(eS); qF.setFromEuler(eF);
@@ -10120,7 +10156,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         w.sh.quaternion.multiplyQuaternions(qW, qY);
         w.el.quaternion.setFromAxisAngle(AY, F.elb * DEG * k2);
         w.wr.quaternion.setFromAxisAngle(AY, F.wri * DEG * k2);
-        for (let i = 0; i < w.fs.length; i++) w.fs[i].quaternion.setFromAxisAngle(AY, W.fb[i].d * k2);
+        if (spl) for (let i = 0; i < w.fs.length; i++) w.fs[i].quaternion.setFromAxisAngle(AY, W.fb[i].d * k2 + spl * priW[i] * (1 - f));
+        else for (let i = 0; i < w.fs.length; i++) w.fs[i].quaternion.setFromAxisAngle(AY, W.fb[i].d * k2);
       }
       // (round 10, the bat: a folding membrane's bones shrink across the wing as it folds, fb[i].sc)
       if (W.shrink) for (let i = 0; i < w.fs.length; i++) if (W.fb[i].sc != null) { w.fs[i].scale.z = lerp(1, W.fb[i].sc, k2); if (mir) mir.fs[i].scale.z = w.fs[i].scale.z; }
@@ -10163,11 +10200,36 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       spring(S, 'eat', eatEnvelope(st.eat || 0), 8, dt);
       S.lean = damp(S.lean, clamp((st.turn || 0) * Math.max(spd, 0.5), -4, 4), 4, dt);
       const vy = st.vy || 0;
+      // round 19 (the birds): takeoff (tko, strong for half a second, gone after 1.3 s), the landing flare (S.lnd: coming
+      // down, within about 0.7 s of the ground or the water; st.agl is the height over it) and settling after touchdown
+      // (stl). A drop from a jump into flight starts after the push off the ground. Hops (HOPS) are timed from st.vy.
+      let tko = 0, stl = 0, agl = 9;
+      if (RB) {
+        agl = st.agl == null ? 9 : st.agl;
+        const pm = S.pm;
+        if (mode === 'fly') { if (pm !== 'fly') S.tkT = pm === 'air' ? 0.14 : 0; S.wasFly = 1; }
+        else if (mode === 'ground' || mode === 'swim') {
+          if (pm === 'fly' || (pm === 'air' && S.wasFly)) S.setT = 0;
+          else if (pm === 'air') S.hopT = 0;
+          S.wasFly = 0;
+        }
+        S.pm = mode;
+        S.tkT += dt; S.setT += dt; S.hopT += dt;
+        if (mode === 'fly') tko = 1 - sstep(0.35, 1.3, S.tkT);
+        const tt = vy < -0.6 ? agl / -vy : 9;
+        spring(S, 'lnd', mode === 'fly' && tko < 0.5 ? 1 - sstep(0.3, 0.75, tt) : 0, mode === 'fly' ? 9 : 5, dt);
+        if (mode === 'ground' || mode === 'swim') stl = 1 - sstep(0.0, 1.3, S.setT);
+      }
+      const lnd = RB ? S.lnd : 0, noGl = RB ? (1 - sstep(0.1, 0.3, tko)) * (1 - sstep(0.05, 0.2, lnd)) : 1;
       if (SO) {
         // soaring (eagle): glides on flat wings unless it is climbing, with a few slow wingbeats every so often
         const f = fract(S.it / SO.every + R.rnd * 3), bt = SO.beats / ((W ? W.flap.rate : 3) * SO.every);
-        S.glide = damp(S.glide, mode === 'fly' && vy < SO.climb ? 1 - sstep(0.0, 0.02, f) * (1 - sstep(bt, bt + 0.03, f)) : 0, 4, dt);
-      } else S.glide = damp(S.glide, mode === 'fly' && vy < -0.5 ? 1 : 0, 3, dt);
+        S.glide = damp(S.glide, mode === 'fly' && vy < SO.climb ? (1 - sstep(0.0, 0.02, f) * (1 - sstep(bt, bt + 0.03, f))) * noGl : 0, 4, dt);
+      } else if (FS === 'owl') {
+        // round 19: an owl glides a moment after every few slow deep beats
+        const f = fract(S.it / 2.6 + R.rnd * 3);
+        S.glide = damp(S.glide, mode === 'fly' && vy < 0.8 ? sstep(0.6, 0.66, f) * (1 - sstep(0.88, 0.94, f)) * noGl : 0, 5, dt);
+      } else S.glide = damp(S.glide, mode === 'fly' && vy < -0.5 ? noGl : 0, 3, dt);
       S.climb = damp(S.climb, mode === 'fly' ? sat(vy / 2) : 0, 3, dt);
       // wings: spread when flying, half open and flapping during a jump for flightless use
       const flutter = hap * (P.canFly ? 0.22 : 0.3) * sstep(0.2, 0.8, Math.sin(it * 3.1)) * (1 - S.move);
@@ -10175,7 +10237,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       if (DV) wantFold = lerp(wantFold, DV.fold || 0, S.dive);   // round 16
       if (SL) wantFold = lerp(wantFold, SL.fold, S.slide);
       if (RWG) wantFold = lerp(wantFold, 1 - RWG, S.rw * S.move * (1 - S.air));
-      spring(S, 'fold', wantFold, mode === 'fly' ? 6 : 4, dt);
+      // round 19: just landed, the wings stay out a moment for balance, then fold in two steps
+      if (stl > 0) wantFold = Math.min(wantFold, lerp(lerp(0.08, 0.6, sstep(0.16, 0.36, S.setT)), 1, sstep(0.6, 0.85, S.setT)));
+      spring(S, 'fold', wantFold, mode === 'fly' ? (tko > 0.5 ? 14 : 6) : stl > 0 ? 14 : 4, dt);
       const fly = S.fly, swim = S.swim * (1 - fly), air = Math.max(S.air, fly);
       // (round 16: a diver under the water is not on the ground; lay: lying level, under the water or floating flat)
       const ground = (1 - air) * (1 - swim) * (DV ? 1 - S.dive : 1), lay = DV ? Math.max(S.dive, DV.flat ? swim : 0) : 0, sld = SL ? S.slide : 0;
@@ -10201,33 +10265,134 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       let rate = (P.wing && W.flap.rate) || 5;
       if (DV) rate *= lerp(1, DV.rate || 1, S.dive);   // round 16
       if (SL) rate *= lerp(1, SL.rate || 1, sld);
-      S.fph += TAU * rate * (1 + S.climb * 0.25 - S.glide * 0.3) * (1 + hap * (1 - fly) * 1.2) * dt;
+      // round 19: deep fast strokes taking off, quick ones braking to land
+      if (RB) rate *= 1 + 0.5 * tko + (FS === 'soar' ? -0.15 : 0.3) * lnd;   // (a soarer comes in on a few slow strong beats)
+      // round 19 (a 'bound' flier, the small songbirds): cruising it beats a few times (bound[0]), then tucks its wings
+      // in to its sides for a moment (bound[1] s) while the body dips, and again; the beats are timed from the bound
+      let tuck = 0, dip = 0;
+      if (FS === 'bound') {
+        const r0 = W.flap.rate, nb = FL.bound[0], Tf = nb / r0, Tc = Tf + FL.bound[1];
+        const on = mode === 'fly' && tko < 0.3 && lnd < 0.1 && spdIn > 2.5 && vy > -2 && S.climb < 0.5 ? 1 : 0;
+        if (on && S.bndK < 0.02) S.bt = fract(S.fph / TAU) / r0;
+        spring(S, 'bndK', on, 4, dt);
+        if (S.bndK > 0.001) {
+          S.bt += dt; if (S.bt >= Tc) S.bt -= Tc;
+          tuck = S.bndK * sstep(Tf - 0.01, Tf + 0.04, S.bt) * (1 - sstep(Tc - 0.04, Tc, S.bt));
+          dip = S.bndK * Math.cos(TAU * (S.bt - Tf - 0.3 * FL.bound[1]) / Tc) * BH * 0.3;
+          flapAmt *= 1 - tuck;
+        }
+      }
+      if (FS === 'bound' && S.bndK > 0.5) S.fph = TAU * Math.min(S.bt * W.flap.rate, FL.bound[0]);
+      else S.fph += TAU * rate * (1 + S.climb * 0.25 - S.glide * 0.3) * (1 + hap * (1 - fly) * 1.2) * dt;
       // (round 16: a hoverer's wings beat faster than the screen can show: each frame somewhere in the stroke)
       const fphase = HV && fly > 0.5 ? (S.fph = TAU * hash3(Math.floor(t * 120), 7, R.rnd * 99)) : S.fph;
+      // round 19: a real wingbeat: the downstroke (the wing from the top of the stroke to the bottom) takes a little
+      // longer than the upstroke (FL.D of the beat); fe is the beat's phase on that timing
+      let fe = fphase;
+      if (RB && !(HV && fly > 0.5)) { const u = fract(fphase / TAU); fe = u < FL.D ? PI * u / FL.D : PI + PI * (u - FL.D) / (1 - FL.D); }
       S.flap = damp(S.flap, flapAmt, 6, dt);
+      const sfl = RB ? S.flap * (1 - tuck) : S.flap, wf = Math.max(S.fold, tuck);   // (round 19: tucked in a bound)
       let amp = W ? W.flap.amp * DEG * (1 + S.climb * 0.15) : 0;
       if (DV) amp *= lerp(1, DV.amp || 1, S.dive);   // round 16
+      if (RB) amp *= 1 + 0.25 * tko + 0.15 * lnd;
       const droop = (sick * 0.16 + sl * 0.04) * (1 - fly);
-      let flapRoll = W ? amp * Math.cos(fphase) * S.flap + S.glide * (1 - S.fold) * (W.flap.glide || 6) * DEG - droop : 0;
+      let flapRoll = W ? amp * Math.cos(fe) * sfl + S.glide * (1 - S.fold) * (W.flap.glide || 6) * DEG - droop : 0;
       if (GR && W) flapRoll += grab * GR.wings * DEG;
-      const g = W ? Math.max(0, -Math.sin(fphase)) * W.flap.upFold * S.flap : 0;
-      const twist = W ? Math.sin(fphase) * (W.flap.twist || 12) * DEG * S.flap : 0;
+      // round 19: the stroke's middle (bias), small corrections in a glide, the wings swept forward on the downstroke
+      // and forward and cupped braking to land, the primaries spread in a glide and slow flight
+      let swp = 0, spl = 0;
+      if (RB) {
+        flapRoll += FL.bias * DEG * sfl + S.glide * fly * Math.sin(it * 2.3 + R.rnd * 5) * 0.03;
+        swp = (-FL.sweep * DEG * Math.sin(fe) * sfl - 0.38 * lnd - 0.1 * tko) * (1 - wf);
+        spl = (FL.splay * S.glide + 8 * lnd + 5 * tko) * DEG * fly;
+      }
+      const g = W ? Math.max(0, -Math.sin(fe)) * W.flap.upFold * sfl : 0;
+      const twist = W ? Math.sin(fe) * (W.flap.twist || 12) * DEG * sfl - (RB ? 0.25 * lnd : 0) : 0;
+
+      // ----- round 19: idle moves (the birds), now and then while it stands or floats still -----
+      // 1 preening the back and wing (the beak along the folded wing), 2 preening the breast, 3 a shake (the feathers
+      // fluffed up, then a quick shake from the tail to the head), 4 a stretch (one wing stretched down and back with
+      // the leg on that side), 5 both wings raised over the back, 6 a tail wag (or a flick, small birds), 7 scratching
+      // (anim.scratch: the chicken and its kin: a foot rakes back twice, then the other, then a peck), 8 dabbling
+      // (anim.dabble, on the water: tipped up, tail in the air, head under), 9 rising up on the water to flap (anim.dabble
+      // too), 10 a look with one eye (the head cocked to one side and held). Each has its own length (ACT_D).
+      let iaK = 0, iaA = 0, iaU = 0;
+      if (RB) {
+        const can = still > 0.85 && S.eat < 0.05 && sl < 0.05 && stl <= 0 && (ground > 0.9 || swim > 0.9) && idle > 1.2 && sick < 0.5 && !(OL && S.rest > 0.05);
+        if (S.act) { S.actT += dt; if (S.actT >= S.actD || !can) S.act = 0; }
+        else if (can) {
+          S.actN -= dt;
+          if (S.actN <= 0) {
+            S.actC = (S.actC || 0) + 1;
+            const h = (j) => hash3(S.actC, j, (R.rnd * 997) | 0), wet = swim > 0.5;
+            const w = wet ? [3, 1, 1, 0, 0, 2, 0, P.dabble ? 4 : 0, P.dabble ? 1.2 : 0, 2] : [3, 2, 1.5, 1.5, FS === 'owl' ? 0.5 : 1, FS === 'owl' ? 0 : 1.5, P.scratch ? 5 : 0, 0, 0, 3];
+            let x = h(1) * w.reduce((s, v) => s + v, 0), k = 0;
+            while (k < w.length - 1 && x > w[k]) { x -= w[k]; k++; }
+            S.act = S.actL = k + 1; S.actT = 0; S.actD = ACT_D[k]; S.actS = h(2) < 0.5 ? 1 : -1;
+            S.actN = 3 + 7 * h(3);
+          }
+        }
+        // (the pose of the last move, faded out over a fifth of a second however it ended)
+        spring(S, 'actK', S.act ? sstep(0, 0.22, S.actT) * (1 - sstep(S.actD - 0.25, S.actD, S.actT)) : 0, 9, dt);
+        iaK = S.actK; iaA = S.actL; iaU = S.actT;
+      }
+      const ia = (n) => (iaA === n ? iaK : 0);
+      // shake: fluffed up from 0.1 s, then shaking at 9 Hz from 0.3 s, the shake running from the tail up to the head
+      const shk = ia(3) * sstep(0.28, 0.4, iaU) * (1 - sstep(0.75, 0.95, iaU)), fluff = ia(3) * (1 - sstep(0.7, 1.0, iaU));
+      // dabbling: tipped up (and back); rising up on the water to flap its wings
+      const dab = ia(8) * sstep(0.1, 0.5, iaU) * (1 - sstep(2.5, 2.9, iaU)), rise = ia(9) * sstep(0.0, 0.25, iaU) * (1 - sstep(1.35, 1.6, iaU));
 
       // ----- body -----
       const sw = Math.sin(w2), cw = Math.cos(TAU * (ph - duty * 0.5));
       const bob = (-P.bob * Math.cos(2 * TAU * (ph - duty * 0.5)) * (1 + S.rw)) * gaitOn;
-      const roll = -P.waddle * cw * gaitOn * (1 - S.rw * 0.4) - S.lean * 0.04 * (1 - swim) * (1 - fly) - S.lean * 0.12 * fly;
+      // round 19: banking into turns in flight (from the speed and the turn rate, as a real bird or plane must)
+      if (RB) spring(S, 'bank', mode === 'fly' ? clamp(Math.atan2(spdIn * (st.turn || 0), 9.8) * 0.85, -0.95, 0.95) : 0, 4, dt);
+      let roll = -P.waddle * cw * gaitOn * (1 - S.rw * 0.4) - S.lean * 0.04 * (1 - swim) * (1 - fly) - (RB ? S.bank : S.lean * 0.12) * fly;
       const yaw = P.yawSway * sw * gaitOn;
       const br = Math.sin(it * (1.7 + R.rnd * 0.4) * (1 - 0.6 * sl) + R.rnd * 9) * 0.004 * still * (1 + 1.5 * sl);
-      const flyBob = W ? -Math.sin(fphase) * (P.flyBob || 0.01) * S.flap * fly : 0;
+      // (round 19: the birds rise and fall a little with each beat, more when slow and deep (an owl))
+      const flyBob = W ? -Math.sin(fe) * (RB && P.flyBob == null ? FL.bob * BH : P.flyBob || 0.01) * sfl * fly : 0;
       // happy: little bounces on the spot; sleeping: sit down on the belly (on land)
       const bounce = hap * still * ground * Math.abs(Math.sin(it * 7.5)) * legH * 0.22;
       let drop = swim * ((P.swimDrop || 0) - R.ageDrop) + S.eat * ground * (P.eatDrop || 0) + sick * legH * 0.08 * ground + bounce;
       if (SL) drop += SL.drop * hip0.y * sld;   // round 16: on its belly
       drop = lerp(drop, Math.max(0, R.belly.y - 0.004) * (P.sitDrop == null ? 1 : P.sitDrop), sl * (1 - swim));
-      const pitch = lerp(lerp(sp0, P.flyPitch == null ? 0 : P.flyPitch, fly), HV ? HV.pitch : 0, hov) + S.eat * ((P.eatPitch || 0) * ground + (P.swimEatPitch || 0.1) * swim) + gaitOn * S.rw * (P.runPitch || 0.08) + swim * (P.swimPitch || 0) + sick * 0.12 * (1 - fly) - sl * sp0 * (P.sleepLevel || 0) + sn * 0.1 + (GR ? grab * GR.pitch : 0) + (DV ? DV.pitch * lay : 0) + (SL ? SL.pitch * sld : 0);
+      let pitch = lerp(lerp(sp0, P.flyPitch == null ? 0 : P.flyPitch, fly), HV ? HV.pitch : 0, hov) + S.eat * ((P.eatPitch || 0) * ground + (P.swimEatPitch || 0.1) * swim) + gaitOn * S.rw * (P.runPitch || 0.08) + swim * (P.swimPitch || 0) + sick * 0.12 * (1 - fly) - sl * sp0 * (P.sleepLevel || 0) + sn * 0.1 + (GR ? grab * GR.pitch : 0) + (DV ? DV.pitch * lay : 0) + (SL ? SL.pitch * sld : 0);
+      let hopP = 0, hopR = 0;
+      if (RB) {
+        // takeoff: nose up, climbing steeply; each beat tips the body a little; the flare: pitched far up (anim.landPitch,
+        // in the world: the root is tipped by its sink rate, except an owl's, anim.noVyPitch), the body rising a little
+        // on the last beats; after touchdown it tips forward and back, and dips on its legs
+        pitch += (-0.45 * tko - 0.03 * Math.cos(fe) * sfl) * fly;
+        if (lnd > 0.001) {
+          const re = P.noVyPitch ? 0 : -clamp(vy * 0.08, -0.3, 0.3);
+          pitch = lerp(pitch, (P.landPitch != null ? P.landPitch : Math.min(sp0 - 0.3, -0.55)) - re, lnd);
+        }
+        if (stl > 0) {
+          const s = S.setT;
+          pitch += 0.16 * Math.sin(PI * sstep(0.04, 0.45, s)) * (1 - sstep(0.45, 0.9, s)) * (1 - swim);
+          drop += legH * 0.2 * Math.sin(PI * sstep(0.0, 0.34, s)) * ground;
+        }
+        drop -= dip;   // (the bound: rising on the beats, dipping with the wings tucked)
+        // a hopper's hop (st.vy: pushing off, tucked, reaching for the ground; a crouch to land and to push again)
+        if (HOPS && !S.wasFly) {
+          const hk = mode === 'air' ? 1 : 0, up = hk * sat(vy / 1.6), dn = hk * sat(-vy / 1.4);
+          hopP = up; hopR = dn;
+          pitch += (0.16 * up - 0.1 * dn) * (1 - fly);
+          drop += legH * (0.16 * (1 - sstep(0.0, 0.12, S.hopT)) * ground + 0.1 * gaitOn);
+        }
+        // idle moves: leaning to preen and stretch, the shake, tipping up to dabble, rising up on the water
+        pitch += (0.12 * ia(1) + 0.18 * ia(2) + 0.12 * ia(4) + 0.08 * ia(5) + 0.22 * ia(7)) * (1 - swim) + 1.75 * dab - 0.9 * rise;
+        roll += (0.06 * ia(1) - 0.1 * ia(4)) * S.actS + shk * 0.16 * Math.sin(TAU * 9 * iaU) * (1 - sstep(0.5, 0.95, iaU) * 0.5);
+        drop += -rise * BH * 0.2 + dab * BH * 0.05 + ia(5) * legH * 0.08 * (1 - swim);
+      }
       hips.position.set(hip0.x, hip0.y + bob + br + flyBob - drop, hip0.z);
       hips.rotation.set(pitch, yaw, roll);
+      // round 19: fluffed up for a shake (the legs keep their size)
+      if (RB) {
+        const fs = 1 + 0.07 * fluff * sstep(0.0, 0.2, iaU);
+        if (fs !== 1 || hips.scale.x !== 1) { hips.scale.setScalar(fs); legs[0].bs[0].scale.setScalar(1 / fs); legs[1].bs[0].scale.setScalar(1 / fs); }
+      }
       if (HG) {
         // hanging: the body turns head down under the grip point
         hangK = sstep(0.05, 0.95, sl) * (1 - air);
@@ -10237,7 +10402,25 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         }
       }
       // (round 16: hovering, the wings beat in the tipped-up body's own frame, a nearly level figure of eight)
-      if (W) wingPose(wl, wr, S.fold, flapRoll, twist, g, pitch * (1 - hov));
+      if (W && RB) {
+        // round 19: braking to land the wings beat in the pitched-up body's frame (forward, against the air). Idle:
+        // both wings raised over the back (5), loosened for a shake (3), flapping risen up on the water (9); one wing
+        // (actS: which) lifted a little to preen under it (1) or stretched down and back (4)
+        let f = wf, fr = flapRoll, sw2 = swp;
+        const pb = pitch * (1 - hov) * (1 - 0.85 * lnd);
+        const up2 = ia(5) * sstep(0.15, 0.5, iaU) * (1 - sstep(1.1, 1.4, iaU)), rf = rise * sstep(0.2, 0.35, iaU) * (1 - sstep(1.2, 1.4, iaU));
+        if (up2 + rf + shk > 0.001) {
+          f = lerp(lerp(f, 0.42, up2), 0.1, rf); fr += up2 * 62 * DEG + rf * (W.flap.amp * DEG * Math.cos(TAU * W.flap.rate * 0.8 * iaU) + 12 * DEG); sw2 += up2 * 0.25;
+          f = Math.min(f, 1 - 0.12 * shk);
+        }
+        wingPose(wl, wr, f, fr, twist, g, pb, spl, sw2);
+        const s4 = ia(4) * sstep(0.2, 0.6, iaU) * (1 - sstep(1.6, 2.0, iaU)), s1 = ia(1) * 0.6;
+        if (s4 + s1 > 0.001) {
+          const fS = lerp(lerp(f, 0.78, s1), 0.3, s4), frS = fr + 10 * DEG * s1 - 48 * DEG * s4, swS = sw2 + 0.8 * s4;
+          if (S.actS > 0) wingPose(wl, null, fS, frS, twist, g, pb, 0, swS);
+          else { wingPose(wl, wr, fS, frS, twist, g, pb, 0, swS); wingPose(wl, null, f, fr, twist, g, pb, spl, sw2); }
+        }
+      } else if (W) wingPose(wl, wr, S.fold, flapRoll, twist, g, pitch * (1 - hov));
       if (blurL) {
         const op = HV.blur * fly * S.flap * (1 - S.fold);
         blurL.visible = blurR.visible = op > 0.02;
@@ -10302,6 +10485,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         let dz, dy, fl, tq;
         if (p < duty) { const s = p / duty; dz = (0.5 - s) * duty * L; dy = 0; fl = lerp(-0.05, 0.25, s); tq = sstep(0.75, 1, s) * 0.5; }
         else { const s = (p - duty) / (1 - duty), e = sstep(0, 1, s); dz = (e - 0.5) * duty * L; dy = Math.sin(PI * s) * P.lift * (1 + S.rw * 0.5); fl = Math.sin(PI * s) * P.flex; tq = Math.sin(PI * s) * 1.2; }
+        if (HOPS && spd > 0.28) { dz = 0; dy = 0; fl = 0; tq = 0; }   // (round 19: a hopper doesn't step: both feet together, crouching between hops)
         const sd = lg.idx === 0 ? 1 : -1;
         let tx = lg.Pp.x, ty = lg.Pp.y + dy * gaitOn, tz = lg.Pp.z + dz * gaitOn;
         let flx = fl * gaitOn, tqq = tq * gaitOn;
@@ -10339,8 +10523,44 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
           let fy = _v2.y + legH * fl2[0], fz = _v2.z + legH * fl2[1], fq = fl2[2];
           // grab: the feet swing forward and down, toes open, to snatch a fish
           if (GR && grab > 0.001) { fy = lerp(fy, _v2.y + legH * GR.legs[0], grab); fz = lerp(fz, _v2.z + legH * GR.legs[1], grab); fq = lerp(fq, GR.legs[2], grab); }
+          let ffx = P.flyFlex || 1.5;
+          if (RB) {
+            // round 19: taking off the legs push straight down off the ground, then tuck up under the body before they
+            // trail; landing they reach down and forward, toes open
+            if (tko > 0 && S.tkT < 0.6) {
+              const pk = 1 - sstep(0.05, 0.15, S.tkT), uk = (1 - pk) * (1 - sstep(0.3, 0.6, S.tkT));
+              fy = lerp(lerp(fy, jy, uk), _v2.y - legH * 1.05, pk); fz = lerp(lerp(fz, lg.Pp.z + legH * 0.15, uk), _v2.z - legH * 0.3, pk); fq = lerp(lerp(fq, 1.3, uk), 0.1, pk);
+            }
+            if (lnd > 0.001) { fy = lerp(fy, _v2.y - legH * 0.95, lnd); fz = lerp(fz, _v2.z + legH * 0.4, lnd); fq = lerp(fq, -0.3, lnd); ffx = lerp(ffx, 0.35, lnd); }
+          }
           tx = lerp(tx, lg.Pp.x * 0.8, air); ty = lerp(ty, lerp(jy, fy, fk), air); tz = lerp(tz, lerp(jz, fz, fk), air);
-          flx = lerp(flx, lerp(1.2, P.flyFlex || 1.5, fk), air); tqq = lerp(tqq, lerp(1.0, fq, fk), air);
+          flx = lerp(flx, lerp(1.2, ffx, fk), air); tqq = lerp(tqq, lerp(1.0, fq, fk), air);
+        }
+        if (RB) {
+          // round 19: a hop: both feet push off together (st.vy up), tuck up, then reach for the ground (st.vy down)
+          if (HOPS && !S.wasFly && mode === 'air') {
+            const mid = 1 - hopP - hopR;
+            tx = lg.Pp.x; ty = lg.Pp.y + legH * (0.32 * mid - 0.06 * (hopP + hopR)); tz = lg.Pp.z + legH * (0.05 * mid - 0.24 * hopP + 0.12 * hopR);
+            flx = 0.9 * mid + 0.15 * hopR; tqq = 1.1 * mid - 0.1 * hopR;
+          }
+          // just landed: a little shuffle, one foot and then the other lifted and set down again
+          if (stl > 0 && mode === 'ground') {
+            const s0 = lg.idx === 0 ? 0.32 : 0.5, sh = Math.sin(PI * sstep(s0, s0 + 0.2, S.setT)) * ground;
+            if (sh > 0.001) { ty += legH * 0.12 * sh; tz += legH * 0.08 * sh; flx += 0.4 * sh; }
+          }
+          // idle: the stretch's leg reaches back with the wing; scratching: a foot rakes forward, down and back, twice
+          const s4 = ia(4) * sstep(0.2, 0.6, iaU) * (1 - sstep(1.6, 2.0, iaU)) * (sd === S.actS ? 1 : 0);
+          if (s4 > 0.001) { ty = lerp(ty, lg.Pp.y + legH * 0.32, s4); tz = lerp(tz, lg.Pp.z - legH * 0.8, s4); tx = lerp(tx, lg.Pp.x * 1.25, s4); flx = lerp(flx, -0.1, s4); tqq = lerp(tqq, -0.35, s4); }
+          const k7 = ia(7) * (1 - swim);
+          if (k7 > 0.001) {
+            const u = (iaU - 0.2) / 0.32, n = Math.floor(u), mine = n >= 0 && n < 4 && (n < 2 ? 1 : -1) * S.actS === sd;
+            if (mine) {
+              const r = u - n, fwd = sstep(0.0, 0.3, r) * (1 - sstep(0.3, 0.85, r));
+              ty = lerp(ty, lg.Pp.y + legH * 0.3 * Math.sin(PI * sstep(0.0, 0.35, r)) * (r < 0.35 ? 1 : 0), k7);
+              tz = lerp(tz, lg.Pp.z + legH * (0.32 * fwd - 0.4 * sstep(0.35, 0.85, r) * (1 - sstep(0.85, 1, r))), k7);
+              flx = lerp(flx, 0.5 * fwd, k7); tqq = lerp(tqq, 0.6 * fwd - 0.3 * (1 - fwd), k7);
+            }
+          }
         }
         // round 16: lying level under the water or on its belly in a slide: the legs trail behind and kick
         if (DV || SL) {
@@ -10356,9 +10576,18 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       }
 
       // ----- neck and head -----
-      const lookOn = sstep(1.0, 2.5, idle) * (1 - S.eat) * (1 - fly) * (1 - sl);
-      S.look = damp(S.look, lookTarget(it, R.rnd, P.lookPeriod || 3.1, P.lookAmp || 0.8) * lookOn * (1 - 0.6 * sick), P.lookRate || 3, dt);
-      S.lookP = damp(S.lookP, lookTarget(it + 11, R.rnd, 4.3, 0.2) * lookOn, 2, dt);
+      const lookOn = sstep(1.0, 2.5, idle) * (1 - S.eat) * (1 - fly) * (1 - sl) * (1 - iaK);
+      if (RB) {
+        // round 19: a bird's gaze moves in quick small jumps and holds (it doesn't pan smoothly), the head now and then
+        // cocked to look with one eye (tilt)
+        const per = (P.lookPeriod || 3.1) * 0.5, rt = Math.max(12, (P.lookRate || 3) * 1.6);
+        S.look = damp(S.look, birdLook(it, R.rnd, per, P.lookAmp || 0.8) * lookOn * (1 - 0.6 * sick), rt, dt);
+        S.lookP = damp(S.lookP, birdLook(it + 11, R.rnd, per * 1.4, 0.2) * lookOn, rt * 0.7, dt);
+        S.tilt = damp(S.tilt, (birdLook(it + 5, R.rnd + 0.37, per * 1.7, 0.6) * sstep(0.15, 0.3, Math.abs(S.look)) * lookOn + 0.5 * ia(10) * S.actS) * (1 - sick), rt * 0.8, dt);
+      } else {
+        S.look = damp(S.look, lookTarget(it, R.rnd, P.lookPeriod || 3.1, P.lookAmp || 0.8) * lookOn * (1 - 0.6 * sick), P.lookRate || 3, dt);
+        S.lookP = damp(S.lookP, lookTarget(it + 11, R.rnd, 4.3, 0.2) * lookOn, 2, dt);
+      }
       const peck = P.peck ? P.peck * Math.max(0, Math.sin(t * P.peckRate * TAU)) * sstep(0.7, 0.95, S.eat) : 0;
       const eatA = lerp(eatG, eatW, swim);
       let sum = 0;
@@ -10368,7 +10597,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         const d = P.neckDist[i], last = i === neck.length - 1;
         const dyn = d * S.lookP + d * (P.walkNeck || 0.04) * gaitOn * Math.sin(2 * w2) + (P.peck ? peck * (last ? 0.6 : 0.2) : 0);
         const eg = eatPG ? eatPG[i] : d * eatG, ew = eatPW ? eatPW[i] : d * eatW;
-        const fN = HV ? lerp(flyN[i], hovN[i], hov) + (HV.eatNeck || 0.35) * S.eat * hov * d : flyN[i];   // (round 16: hovering, drinking)
+        let fN = HV ? lerp(flyN[i], hovN[i], hov) + (HV.eatNeck || 0.35) * S.eat * hov * d : flyN[i];   // (round 16: hovering, drinking)
+        if (RB) fN = lerp(fN, standN[i] + 0.25 * d, lnd * 0.75);   // (round 19: landing, the head up and looking down at the spot)
         let px = lerp(eg, ew, swim) * eatN + (fN * fly + swimN[i] * swim) * poseW + standN[i] * (1 - fly) * (1 - swim) * (1 - S.eat) + dyn;
         if (TS) { const e = st.eat || 0; px -= TS * d * sstep(0.55, 0.66, e) * (1 - sstep(0.78, 0.92, e)) * (1 - fly); }
         // round 16: level under the water (or floating flat, or on its belly in a slide): the neck reaches forward
@@ -10380,7 +10610,28 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         let py = (S.look + S.lean * 0.05) * (P.lookDist ? P.lookDist[i] : d);
         if (ES) py += ES[0] * Math.sin(t * ES[1] * TAU) * eatN * (1 - swim) * (i === 0 ? 1 : 0.2);   // round 16
         if (sl > 0.001) { px = lerp(px, tuck[i][0], sl); py = lerp(py, tuck[i][1] * sleepSide, sl); }
-        neck[i].rotation.set(px, py, last ? Math.sin(it * 2.6) * 0.25 * hap : 0);
+        let pz = last ? Math.sin(it * 2.6) * 0.25 * hap : 0;
+        if (RB) {
+          // round 19: calling or singing (st.call: seconds since it called): the head lifted, beak up, trembling a little
+          const cl = st.call < 1.4 ? sstep(0, 0.12, st.call) * (1 - sstep(0.95, 1.4, st.call)) * (1 - fly) * (1 - sl) * (1 - S.eat) : 0;
+          if (cl > 0.001) px -= cl * (0.3 * d + (last ? 0.3 + 0.05 * Math.sin(it * 38) : 0));
+          // round 19: in a banked turn the head stays level; idle moves: preening the back and wing (the head turned
+          // back, nibbling along the feathers) or the breast, the head shaken in a shake, reaching forward in a stretch,
+          // down to peck after scratching, straight down tipped up dabbling, up rising on the water, cocked to one side
+          pz += S.bank * fly * d * 0.9 + (last ? S.tilt : 0);
+          if (iaK > 0.001) {
+            const nib = last ? 0.1 * Math.sin(it * 17) * sstep(0.4, 0.6, iaU) : 0, s = S.actS;
+            const k1 = ia(1), k2 = ia(2);
+            if (k1 > 0.001) { px = lerp(px, (i === 0 ? 0.35 : 0.2) + nib, k1); py = lerp(py, (2.45 * d + (last ? 0.25 * Math.sin(it * 1.4) : 0)) * s, k1); }
+            if (k2 > 0.001) { px = lerp(px, 1.5 * d + (last ? 0.35 : 0) + nib, k2); py = lerp(py, 0.3 * d * s, k2); }
+            py += 0.35 * Math.sin(TAU * 9 * iaU + 1.2) * shk * (last ? 1 : 0.3);
+            px += -0.12 * d * (ia(4) + ia(9)) + 0.15 * d * ia(5) + ia(7) * (eg - standN[i] * 0.6) * sstep(1.45, 1.6, iaU) * (1 - sstep(2.0, 2.15, iaU)) + 0.25 * d * ia(7);
+            px = lerp(px, flyN[i], dab);
+            py = lerp(py, 0.75 * s * (P.lookDist ? P.lookDist[i] : d), ia(10));
+            if (last) px -= 0.2 * ia(10);
+          }
+        }
+        neck[i].rotation.set(px, py, pz);
       }
       // chicken style head bob: head holds still in space then thrusts forward
       if (P.headBob) {
@@ -10393,6 +10644,18 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         const wag = Math.max(sstep(0.0, 0.05, fract(it * 0.11 + R.rnd * 3)) * (1 - sstep(0.05, 0.1, fract(it * 0.11 + R.rnd * 3))), hap);
         tail.rotation.set(fly * (P.flyTail || 0) + (HV ? HV.tail * hov : 0) + (1 - fly) * (1 - swim) * ((P.standTail || 0) + (GS ? (GS.tail || 0) * gk : 0)) - S.eat * 0.2 + swim * (P.swimTail || 0.1) + bob * 3 - sick * 0.25 + sl * (P.sleepTail || 0),
           Math.sin(t * 22) * (P.tailWag || 0.15) * wag + yaw * -1.5 + S.lean * 0.1 * fly, 0);
+        if (RB) {
+          // round 19: the tail steers and brakes: pressed down and fanned out landing, fanned taking off, slow and in
+          // turns (twisted into the bank), closed and narrow in a bound; pumped up and down settling after touchdown,
+          // flicked up as a hop lands; idle: wagged (or flicked, small birds), shaken, fanned to the side in a stretch
+          const sp2 = 0.42 * lnd + 0.25 * tko + 0.3 * Math.abs(S.bank) * fly + (SO ? 0.18 : 0.08) * S.glide * fly - 0.12 * tuck + 0.3 * ia(4) + 0.15 * rise;
+          const wg = ia(6) * sstep(0.0, 0.1, iaU) * (1 - sstep(0.55, 0.7, iaU)), flick = FS === 'bound' || FS === 'hover';
+          tail.rotation.x += (-0.45 * lnd - 0.2 * tko) * fly + 0.4 * Math.sin(TAU * 2.2 * S.setT) * stl * stl + (HOPS ? 0.35 * (1 - sstep(0.0, 0.3, S.hopT)) * (1 - air) - 0.15 * hopP : 0)
+            + (flick ? 0.5 * wg * Math.max(0, Math.sin(TAU * 4 * iaU)) : 0) + 0.3 * dab + 0.1 * ia(4);
+          tail.rotation.y += (flick ? 0 : 0.4 * wg * Math.sin(TAU * 7 * iaU)) + 0.3 * shk * Math.sin(TAU * 11 * iaU) + (0.35 * ia(4) + 0.15 * ia(1)) * S.actS;
+          tail.rotation.z = -0.4 * S.bank * fly;
+          tail.scale.x = 1 + Math.max(-0.1, sp2);
+        }
       }
       if (crest) crest.rotation.x = (P.crestHappy || 0.3) * hap + (P.crestFly || 0) * fly - (P.crestSleep || 0.9) * sl - sick * 0.4 + sn * 0.3;
       const eo = eyeOpen(S, it, R.rnd);
@@ -13306,7 +13569,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         neck: ['neck', 'neck2', 'neck3', 'head'], neckDist: [0.35, 0.3, 0.22, 0.13], standElev: [44, 80, 72, -8], eatPitch: 0.45, eatMax: 2.4, peck: 0.2, peckRate: 2.2, eatElev: [-35, -70, -85, -85], eatY: 0.025,
         flyElev: [10, 4, 0, -10], flyPitch: 0.05,
         tail: 'tail', tailWag: 0.12, wing: W.wing, canFly: true, flyLegs: [-0.2, -0.8, 1.6], flyFlex: 1.2, jumpFlap: 0.7, runPitch: 0.12,
-        lookPeriod: 2.0, lookRate: 6, lookAmp: 0.9,
+        lookPeriod: 2.0, lookRate: 6, lookAmp: 0.9, scratch: true,   // (round 19)
         sleepNeck: [[0.9, 2.6], [0.3, 0.3], [0.2, 0.1], [0.3, 0.1]], sitDrop: 0.85,
         crest: 'crest', crestHappy: 0.15, crestFly: -0.2, crestSleep: 0.5,
       },
@@ -14076,6 +14339,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       stride: an.stride, floatDepth: an.floatDepth || 0,
       walkSpeed: an.walk, runSpeed: an.run,
       climbs: !!an.climb, flies: !!an.canFly,
+      bird: an.type === 'bird',   // (round 19: the bird animator wants st.agl, its height over the ground, in the air)
       // round 14: a species can frame its own menu picture (spec.icon(R): the narwhal's tusk reaches far past its body)
       iconFrame: A.spec.icon ? () => A.spec.icon(R) : null,
       age: 1,
