@@ -213,7 +213,7 @@ vec3 stSky(vec3 nV, vec3 vV, float base) {
     lamp: () => smat('lampGlass', { emissive: 0xffd8a0, glow: 'night' }),
     atlas: () => smat('atlas', { map: TXS.atlas() }),
     atlasLit: () => smat('atlasLit', { map: TXS.atlas(), emissive: 0xffffff, glow: 'night' }, { emissiveMap: TXS.atlas() }),
-    flowers: () => smat('flowerCards', { map: TXS.flowers(), cards: true, alphaTest: 0.5, sway: 0.5, flutter: 0.01 }),
+    flowers: () => smat('flowerCards', { map: TXS.flowers(), cards: true, alphaTest: 0.5, sway: 0.5, flutter: 0.01, keepGreen: true }),   // (round 19: keepGreen)
     shingle: () => smat('shingle', { map: TX.shingle() }),
     paintWood: () => smat('paintWood', { map: TX.wood() }),
     planks: () => smat('planks', { map: TX.planks() }),
@@ -259,37 +259,75 @@ vec3 stSky(vec3 nV, vec3 vV, float base) {
     g.addColorStop(0, gray(1)); g.addColorStop(0.2, gray(0.8)); g.addColorStop(0.5, gray(0.36)); g.addColorStop(0.75, gray(0.1)); g.addColorStop(1, gray(0));
     c.fillStyle = g; c.fillRect(0, 0, w, h);
   }, { clamp: true });
-  // flower clump cards: 4 cells (2 x 2), each a dome of small blossoms over leaves, alpha cut; colors are white so
-  // the vertex color tints them (cell 0 round blossoms, 1 star blossoms, 2 tall spikes, 3 leafy green)
-  TXS.flowers = () => canvasTex('st_flowers', 256, 256, (c, w, h, r) => {
+  // flower clump cards: 4 cells (2 x 2), each a dome of small blossoms over leaves, alpha cut (cell 0 round blossoms,
+  // 1 star blossoms, 2 tall spikes, 3 leafy green)
+  // round 19: real bedding plants instead of balls of color: green leaves drawn in their own colors (the material
+  // keeps colored texels as they are, keepGreen) with the flowers on top drawn in grays that take the card's color:
+  // 0 petunias (five lobed trumpets with a darker throat and veins), 1 marigolds (ruffled heads of many petals),
+  // 2 salvia (spikes of small tubular flowers), 3 a mound of leaves. 512 x 512.
+  TXS.flowers = () => canvasTex('st_flowers19', 512, 512, (c, w, h, r) => {
     c.clearRect(0, 0, w, h);
-    const q = 128;
+    const q = 256, rgb = (R, G, B, a = 1) => `rgba(${R | 0},${G | 0},${B | 0},${a})`;
+    const ell = (x, y, rx, ry, a, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), a, 0, TAU); c.fill(); };
+    // a leaf: pointed oval from (x, y) along angle a, shaded across the midrib
+    const leaf = (x, y, len, wid, a, k) => {
+      c.save(); c.translate(x, y); c.rotate(a);
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.45, -wid, len, 0); c.quadraticCurveTo(len * 0.45, wid, 0, 0);
+      const g = c.createLinearGradient(0, -wid, 0, wid);
+      g.addColorStop(0, rgb(70 * k, 128 * k, 50 * k)); g.addColorStop(0.5, rgb(52 * k, 104 * k, 38 * k)); g.addColorStop(1, rgb(34 * k, 72 * k, 26 * k));
+      c.fillStyle = g; c.fill();
+      c.strokeStyle = rgb(110 * k, 150 * k, 80 * k, 0.7); c.lineWidth = 1; c.beginPath(); c.moveTo(len * 0.05, 0); c.lineTo(len * 0.9, 0); c.stroke();
+      c.restore();
+    };
+    // a mound of leaves in a cell: deeper and darker at the back and bottom, lit on top
+    const mound = (ox, oy, n, l0, l1, top) => {
+      for (let i = 0; i < n; i++) {
+        const t = i / n, a = r() * TAU, d = Math.sqrt(r()) * 104, x = ox + q / 2 + Math.cos(a) * d, y = oy + top + (q - top) * 0.5 + Math.sin(a) * d * 0.5;
+        if (y > oy + q - 6) continue;
+        leaf(x, y, l0 + r() * (l1 - l0), (l0 + r() * (l1 - l0)) * 0.32, r() * TAU, 0.55 + t * 0.5 + (oy + q - y) / q * 0.15);
+      }
+    };
     for (let cell = 0; cell < 4; cell++) {
       const ox = (cell % 2) * q, oy = Math.floor(cell / 2) * q;
-      // leaves
-      for (let i = 0; i < 46; i++) {
-        const a = r() * TAU, d = Math.sqrt(r()) * 50, x = ox + q / 2 + Math.cos(a) * d, y = oy + q * 0.62 + Math.sin(a) * d * 0.62;
-        c.save(); c.translate(x, y); c.rotate(r() * TAU);
-        c.fillStyle = `rgba(${40 + r() * 30 | 0},${90 + r() * 50 | 0},${30 + r() * 20 | 0},1)`;
-        c.beginPath(); c.ellipse(0, 0, 9 + r() * 6, 3.5 + r() * 2, 0, 0, TAU); c.fill(); c.restore();
-      }
-      if (cell === 3) continue;
-      const n = cell === 2 ? 9 : 34;
-      for (let i = 0; i < n; i++) {
-        const a = r() * TAU, d = Math.sqrt(r()) * 46, x = ox + q / 2 + Math.cos(a) * d, y = oy + q * 0.55 + Math.sin(a) * d * 0.55;
-        const v = 0.78 + r() * 0.22;
-        if (cell === 0) {
-          c.fillStyle = gray(v * 0.8); c.beginPath(); c.arc(x, y, 6.5, 0, TAU); c.fill();
-          c.fillStyle = gray(v); c.beginPath(); c.arc(x - 1, y - 1, 5, 0, TAU); c.fill();
-          c.fillStyle = 'rgba(120,90,20,0.8)'; c.beginPath(); c.arc(x, y, 1.6, 0, TAU); c.fill();
-        } else if (cell === 1) {
-          for (let k = 0; k < 5; k++) { const pa = k / 5 * TAU + i; c.fillStyle = gray(v); c.beginPath(); c.ellipse(x + Math.cos(pa) * 3.5, y + Math.sin(pa) * 3.5, 3.6, 2, pa, 0, TAU); c.fill(); }
-          c.fillStyle = 'rgba(240,210,60,1)'; c.beginPath(); c.arc(x, y, 1.8, 0, TAU); c.fill();
-        } else {
-          const sx = ox + 14 + (i / (n - 1)) * (q - 28), top = oy + 12 + r() * 30, bot = oy + q * 0.78;
-          c.strokeStyle = 'rgba(50,100,40,1)'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, bot); c.lineTo(sx, top); c.stroke();
-          for (let y2 = top; y2 < bot - 18; y2 += 4.5) { c.fillStyle = gray(0.75 + r() * 0.25); c.beginPath(); c.ellipse(sx + (r() - 0.5) * 3, y2, 4, 2.6, 0, 0, TAU); c.fill(); }
+      if (cell === 0) {
+        mound(ox, oy, 120, 22, 40, 70);
+        // petunias: five lobed trumpets facing up and out
+        for (let i = 0; i < 22; i++) {
+          const a = r() * TAU, d = Math.sqrt(r()) * 92, x = ox + q / 2 + Math.cos(a) * d, y = oy + 96 + Math.sin(a) * d * 0.55, R = 15 + r() * 7, rot = r() * TAU, v = 0.82 + r() * 0.18;
+          for (let k = 0; k < 5; k++) { const pa = rot + (k / 5) * TAU; ell(x + Math.cos(pa) * R * 0.45, y + Math.sin(pa) * R * 0.45 * 0.8, R * 0.55, R * 0.48, pa, rgb(230 * v, 230 * v, 230 * v)); }
+          const g = c.createRadialGradient(x, y, 1, x, y, R * 0.8); g.addColorStop(0, rgb(110, 110, 110)); g.addColorStop(0.45, rgb(190 * v, 190 * v, 190 * v, 0.9)); g.addColorStop(1, rgb(240 * v, 240 * v, 240 * v, 0));
+          c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 0.8, 0, TAU); c.fill();
+          c.strokeStyle = rgb(150, 150, 150, 0.5); c.lineWidth = 0.8;
+          for (let k = 0; k < 5; k++) { const pa = rot + (k / 5) * TAU + 0.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(pa) * R * 0.85, y + Math.sin(pa) * R * 0.85 * 0.8); c.stroke(); }
+          ell(x, y, 2.4, 2.4, 0, rgb(210, 190, 60));
         }
+      } else if (cell === 1) {
+        mound(ox, oy, 150, 12, 22, 80);
+        // marigolds: ruffled heads, rows of small petals, darker underneath
+        for (let i = 0; i < 18; i++) {
+          const a = r() * TAU, d = Math.sqrt(r()) * 90, x = ox + q / 2 + Math.cos(a) * d, y = oy + 100 + Math.sin(a) * d * 0.55, R = 14 + r() * 6;
+          ell(x, y + 3, R, R * 0.8, 0, rgb(120, 120, 120));
+          for (let ring = 0; ring < 4; ring++) {
+            const rr = R * (1 - ring * 0.22), n = 14 - ring * 2;
+            for (let k = 0; k < n; k++) { const pa = (k / n) * TAU + ring * 0.4 + r() * 0.2, v = 0.7 + ring * 0.08 + r() * 0.12 - (Math.sin(pa) > 0 ? 0.08 : 0);
+              ell(x + Math.cos(pa) * rr * 0.62, y + Math.sin(pa) * rr * 0.5, rr * 0.36, rr * 0.26, pa, rgb(255 * v, 255 * v, 255 * v)); }
+          }
+          ell(x, y - 1, R * 0.18, R * 0.15, 0, rgb(150, 150, 150));
+        }
+      } else if (cell === 2) {
+        mound(ox, oy + 120, 70, 20, 34, 0);
+        // salvia: upright spikes of small tubular flowers in whorls
+        for (let i = 0; i < 11; i++) {
+          const sx = ox + 22 + (i / 10) * (q - 44) + (r() - 0.5) * 10, top = oy + 18 + r() * 50, bot = oy + q * 0.7;
+          c.strokeStyle = rgb(60, 96, 44); c.lineWidth = 2.6; c.beginPath(); c.moveTo(sx, bot + 30); c.lineTo(sx, top); c.stroke();
+          for (let y2 = top + 4; y2 < bot; y2 += 7) {
+            const t = (y2 - top) / (bot - top), v = 0.72 + r() * 0.25;
+            for (const sd of [-1, 1]) { ell(sx + sd * (4 + t * 3), y2, 5.5 + t * 2, 2.6, sd * 0.5, rgb(240 * v, 240 * v, 240 * v)); }
+            ell(sx, y2 - 2, 2.4, 3, 0, rgb(200 * v, 200 * v, 200 * v));
+          }
+        }
+      } else {
+        mound(ox, oy, 170, 20, 44, 30);
       }
     }
   }, { clamp: true, srgb: true });
@@ -718,22 +756,30 @@ vec3 stSky(vec3 nV, vec3 vV, float base) {
   function makeFlowerbed(v) {
     const r = rng(500 + v), stone = [], soil = [], cards = [];
     const R0 = 1.5, wallH = 0.32, seg = 28;
-    stone.push(lathe([[R0 - 0.02, 0], [R0, 0.02], [R0, wallH - 0.04], [R0 - 0.03, wallH], [R0 - 0.2, wallH], [R0 - 0.22, wallH - 0.06]], seg, (y, a) => mulc(C3(0xa8a090), 0.8 + 0.25 * (0.5 + 0.5 * Math.sin(a * 9 + Math.sin(a * 3) * 2)))));
+    // (round 19: a curb of cut granite blocks, each its own shade, with dark joints, instead of a smooth concrete ring)
+    const blockC = Array.from({ length: 14 }, () => mixc(C3(0x8e8a82), C3(0xb0a898), r()));
+    stone.push(lathe([[R0 - 0.02, 0], [R0, 0.02], [R0, wallH - 0.04], [R0 - 0.03, wallH], [R0 - 0.2, wallH], [R0 - 0.22, wallH - 0.06]], 56, (y, a) => {
+      const u = ((a / TAU) % 1 + 1) % 1 * 14, k = Math.floor(u), f = u - k;
+      return mulc(blockC[k % 14], f < 0.06 || f > 0.94 ? 0.55 : 0.92 + 0.12 * Math.sin(u * 5.3));
+    }));
     // soil mound
     const sm = lathe([[R0 - 0.2, wallH - 0.06], [R0 * 0.6, wallH + 0.05], [R0 * 0.25, wallH + 0.14], [0, wallH + 0.16]], seg, C3(0x4a3826), { smooth: true });
     soil.push(sm);
+    // (round 19: real bedding colors: white and red petunias, orange marigolds, purple salvia; pink petunias, yellow
+    // marigolds, blue salvia, white petunias)
     const schemes = [
-      [[0xf6f4f0, 1], [0xe8433a, 0], [0xf4a020, 0], [0x9a4ac8, 2]],
-      [[0xf0a0c8, 1], [0xf6e050, 0], [0x6a5ae8, 1], [0xe8f0f8, 2]],
+      [[0xf6f4f0, 0], [0xd8342e, 0], [0xf09020, 1], [0x7a40b8, 2]],
+      [[0xe880b0, 0], [0xf4cc30, 1], [0x5a5ad8, 2], [0xf2f0ec, 0]],
     ][v];
     const cellUV = (k) => [(k % 2) * 0.5, k < 2 ? 0.5 : 0, (k % 2) * 0.5 + 0.5, k < 2 ? 1 : 0.5];
     const ring = (rad, n, size, scheme, hy) => {
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * TAU + r() * 0.2, d = rad + (r() - 0.5) * 0.12;
+        // (round 19: plants a little out of line, not perfect rings, and leaves under most of them)
+        const a = (i / n) * TAU + r() * 0.35, d = rad + (r() - 0.5) * 0.22;
         const y = wallH + 0.16 * (1 - Math.pow(d / (R0 - 0.2), 2)) + hy;
-        const c = mulc(C3(scheme[0]), 0.85 + r() * 0.3);
-        cards.push({ p: new V3(Math.cos(a) * d, y + size * 0.3, Math.sin(a) * d), n: new V3(Math.cos(a) * 0.4, 0.9, Math.sin(a) * 0.4).normalize(), c, s: size, uv: cellUV(scheme[1]) });
-        if (r() < 0.5) cards.push({ p: new V3(Math.cos(a) * d, y + size * 0.15, Math.sin(a) * d), n: new V3(0, 1, 0), c: mulc(C3(0x3a6a2a), 0.9 + r() * 0.3), s: size * 1.1, uv: cellUV(3) });
+        const c = mulc(C3(scheme[0]), 0.88 + r() * 0.22);
+        cards.push({ p: new V3(Math.cos(a) * d, y + size * 0.28, Math.sin(a) * d), n: new V3(Math.cos(a) * 0.4, 0.9, Math.sin(a) * 0.4).normalize(), c, s: size * (0.85 + r() * 0.3), uv: cellUV(scheme[1]) });
+        if (r() < 0.7) cards.push({ p: new V3(Math.cos(a + 0.1) * d, y + size * 0.12, Math.sin(a + 0.1) * d), n: new V3(0, 1, 0), c: [1, 1, 1], s: size * 1.15, uv: cellUV(3) });
       }
     };
     ring(1.15, 26, 0.38, schemes[0], 0);

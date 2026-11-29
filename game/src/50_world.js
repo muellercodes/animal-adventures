@@ -28,6 +28,8 @@ const World = (() => {
   const SP7 = (list) => list.filter((o) => typeof SPECIES !== 'undefined' && SPECIES[o.sp]);
   const BIG = { apartment: 1, office: 1, midrise: 1, storefront: 1 };   // city buildings: one draw each, always with shadows
   const dummy = new THREE.Object3D();
+  // round 19: a touch device (a phone or tablet) gets less of the fine detail that is only seen close up
+  const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 
   /* ---- shape helpers ---- */
   function segDist(px, pz, ax, az, bx, bz) {
@@ -169,6 +171,14 @@ const World = (() => {
     return SP7(out);
   };
 
+  // round 19: the wildflowers of the Land and the Meadow (35_envkit makeWild): variant, tries per 4 m cell, how big the
+  // drifts are (noise frequency), how much of the ground they cover (noise threshold), plant size, colors (the tint of
+  // the flower heads: white or pink clover; purple, blue, pink or white lupines)
+  const WILD_LAND = [
+    { v: 0, n: 8, f: 0.05, th: 0.05, s: [0.9, 1.25], cols: [[1, 1, 1]] },
+    { v: 1, n: 9, f: 0.08, th: -0.12, s: [0.8, 1.25], cols: [[1, 1, 1], [1, 1, 1], [0.95, 0.5, 0.72]] },
+    { v: 2, n: 2, f: 0.035, th: 0.28, s: [1.0, 1.35], cols: [[0.3, 0.12, 0.75], [0.3, 0.12, 0.75], [0.2, 0.25, 0.85], [0.9, 0.3, 0.6], [0.95, 0.93, 0.97]] },
+  ];
   const DEFS = {
     land(seed) {
       const n1 = makeNoise(seed), n2 = makeNoise(seed + 1), n3 = makeNoise(seed + 2), n4 = makeNoise(seed + 3), n5 = makeNoise(seed + 4);
@@ -247,6 +257,9 @@ const World = (() => {
           return pg * g * (0.75 + 0.25 * n3(x * 0.05, z * 0.05));
         },
         flowersAt(x, z, h) { return h < 0.5 || (ring(x, z) < CORE + 20 && roadD(x, z) < 3) || Plan.busy(x, z, 1) || inLots(x, z, -2) ? 0 : smooth((n3(x * 0.035 + 4, z * 0.035) - 0.15) / 0.3) * 0.55; },
+        // round 19: real wildflowers in drifts (each kind: variant, tries per 4 m cell, patch size, patch threshold, size, colors)
+        wildAt(x, z, h) { return h < 0.5 || (ring(x, z) < CORE + 20 && roadD(x, z) < 3) || Plan.busy(x, z, 1) || inLots(x, z, -2) ? 0 : smooth((this.grassAt(x, z, h) - 0.3) / 0.4); },
+        wild: WILD_LAND,
         build(w) {
           w.addBarn(BARN);
           w.addGarden(GARDEN);
@@ -614,6 +627,9 @@ const World = (() => {
         },
         grassAt(x, z, h) { return h < 0.3 ? 0 : smooth((pathD(x, z) - 0.7) / 0.8); },
         flowersAt(x, z, h) { return h < 0.5 ? 0 : (0.35 + 0.65 * smooth((n3(x * 0.03, z * 0.03) + 0.1) / 0.4)) * smooth((pathD(x, z) - 0.7) / 0.8); },
+        // round 19: real wildflowers, more of them than in the Land
+        wildAt(x, z, h) { return h < 0.5 ? 0 : smooth((pathD(x, z) - 0.7) / 0.8); },
+        wild: WILD_LAND.map((o) => Object.assign({}, o, { n: Math.round(o.n * 2.2), th: o.th - 0.15 })),
         build(w) {
           w.scatter({ type: 'giant', n: 1, sample: () => GIANT, gap: 20, spot: 'acorn', spotR: 9 });
         },
@@ -1515,8 +1531,19 @@ const World = (() => {
         vec3 patchy = vec3(1.0 + mc.x * 0.3) * mix(vec3(1.0), vec3(1.0 + mc.y * 0.4, 1.0 + mc.y * 0.12, 1.0 - mc.y * 0.3), wt.x * leafy);
         // real grass is deeper and less yellow than the painted colors read under the bright sun
         // (green grass only: golden savanna grass keeps its color)
-        vec3 grade = mix(vec3(0.86), vec3(0.5, 0.6, 0.42), wt.x * leafy);
-        diffuseColor.rgb *= vc * grade * det * patchy;
+        // round 19: and less saturated: a real field is an olive, gray-green mid tone, not a bright lime
+        float gl = wt.x * leafy;
+        vec3 grade = mix(vec3(0.86), vec3(0.47, 0.5, 0.46), gl);
+        // round 19: patches a few meters across on green grass: drier straw-colored grass, darker lush grass,
+        // bluish clover, and here and there a worn spot where the soil shows through
+        vec2 mm = texture2D(tMacro, p / 19.0 + 0.37).rg - 0.5;
+        float dryK = smoothstep(0.08, 0.36, mc.y * 0.8 + mm.x) * gl;
+        float lushK = smoothstep(0.04, 0.3, -mm.x * 0.8 - mc.x * 0.5) * gl;
+        float clov = smoothstep(0.27, 0.36, texture2D(tMacro, p / 6.7 + 0.71).g - 0.5 + mm.y * 0.3) * gl * (1.0 - dryK);
+        float worn = smoothstep(0.34, 0.44, mm.y + mc.x * 0.4) * gl;
+        vec3 nat = mix(vec3(1.0), vec3(1.2, 1.04, 0.72), dryK) * mix(vec3(1.0), vec3(0.78, 0.86, 0.8), lushK) * mix(vec3(1.0), vec3(0.85, 1.0, 1.25), clov);
+        vec3 soilC = vec3(0.13, 0.095, 0.065) * ((dS - 0.5) * 2.0 + 1.0);
+        diffuseColor.rgb *= mix(vc * grade * det * patchy * nat, soilC, worn * 0.55 * smoothstep(0.38, 0.62, dS.r));
         // round 14: caustics on the ground under the water, only while the camera is under it (uCaust is 0 otherwise)
         if (uCaust > 0.0 && vGW.y < -0.1) {
           vec2 cq = vGW.xz * 0.62;
@@ -2930,7 +2957,7 @@ const World = (() => {
     const Gr = Env.grass(def.dryGrass ? { dry: true } : {});
     patchGrass(Gr.material);
     w.cover.push(makeCover({
-      geo: Gr.geometry, mat: Gr.material, cap: 9000, cell: 2, radius: 22,
+      geo: Gr.geometry, mat: Gr.material, cap: 9000, cell: 2, radius: 22, fade: true,
       gen(cx, cz, outA) {
         if (cx * 2 > ROOM_X - 40) return;
         const rr = rng(hash2(cx, cz, seed) * 4294967296);
@@ -2946,10 +2973,53 @@ const World = (() => {
         }
       },
     }));
-    const F = Env.prop('flower', 0);
-    for (const part of F.parts) {
+    w.cover[0].kind = 'grass';
+    // round 19: fine short grass close to the viewer, between the clumps (a phone gets a smaller ring of it)
+    const FG = Env.grassFine && Env.grassFine(!!def.dryGrass);
+    if (FG) {
       w.cover.push(makeCover({
-        geo: part.geometry, mat: part.material, cap: 1100, cell: 4, radius: 28, shadow: false,
+        geo: FG, mat: Gr.material, cap: TOUCH ? 2600 : 4200, cell: 1, radius: 9, fade: true,
+        gen(cx, cz, outA) {
+          if (cx > ROOM_X - 40) return;
+          const rr = rng(hash2(cx, cz, seed + 19) * 4294967296);
+          const [h0, h1] = def.grassH, [t0, t1, l0, l1] = def.grassTint;
+          for (let i = 0; i < 9; i++) {
+            const x = cx + rr(), z = cz + rr(), y = H(x, z);
+            if (rr() > def.grassAt(x, z, y)) continue;
+            const s = (h0 + rr() * (h1 - h0)) * 0.62;
+            col.setHSL(t0 + rr() * (t1 - t0), 0.26 + rr() * 0.2, (l0 + rr() * (l1 - l0)) * 0.46);
+            outA.push(x, y - 0.015, z, rr() * TAU, 0.13 + rr() * 0.07, s, col.r, col.g, col.b);
+          }
+        },
+      }));
+      w.cover[w.cover.length - 1].kind = 'fine';
+    }
+    // round 19: real wildflowers where the world has them (def.wild: the Land and the Meadow): daisies, dandelions,
+    // buttercups, clover and lupines, each kind in its own drifts (its own noise), one instanced mesh per kind
+    const WILD = def.wild && Env._k && Env._k.PROPS.wild ? def.wild : null;
+    if (WILD) WILD.forEach((o, k) => {
+      const F = Env.prop('wild', o.v), nP = makeNoise(seed + 300 + k);
+      w.cover.push(makeCover({
+        geo: F.parts[0].geometry, mat: F.parts[0].material, cap: TOUCH ? 320 : 500, cell: 4, radius: 28, fade: true,
+        gen(cx, cz, outA) {
+          if (cx * 4 > ROOM_X - 40) return;
+          const rr = rng(hash2(cx, cz, seed + 401 + k * 7) * 4294967296);
+          for (let i = 0; i < o.n; i++) {
+            const x = (cx + rr()) * 4, z = (cz + rr()) * 4, y = H(x, z);
+            const d = def.wildAt(x, z, y) * smooth((nP(x * o.f, z * o.f) - o.th) / 0.22);
+            if (rr() > d) continue;
+            const c = o.cols[(rr() * o.cols.length) | 0]; col.setRGB(c[0], c[1], c[2]);
+            const s = o.s[0] + rr() * (o.s[1] - o.s[0]);
+            outA.push(x, y - 0.01, z, rr() * TAU, s, s * (0.85 + rr() * 0.3), col.r, col.g, col.b);
+          }
+        },
+      }));
+      w.cover[w.cover.length - 1].kind = 'flower';
+    });
+    const F = Env.prop('flower', 0);
+    if (!WILD) for (const part of F.parts) {
+      w.cover.push(makeCover({
+        geo: part.geometry, mat: part.material, cap: 1100, cell: 4, radius: 28, shadow: false, fade: true,
         gen(cx, cz, outA) {
           if (cx * 4 > ROOM_X - 40) return;
           const rr = rng(hash2(cx, cz, seed + 99) * 4294967296);
@@ -3015,8 +3085,8 @@ const World = (() => {
         let fx = px - camPos.x, fz = pz - camPos.z; const fl = Math.hypot(fx, fz);
         if (fl > 0.01) { fx /= fl; fz /= fl; } else { fx = poolFX; fz = poolFZ; }
         if (jump || (poolDirty && poolT > 8) || Math.hypot(px - poolX, pz - poolZ) > 8 || (poolT > 5 && fx * poolFX + fz * poolFZ < 0.9)) rebuildPools(px, pz, far, fx, fz);
-        w.cover[0].update(px, pz, clamp(8 + w.coverK * 7, 9, 22));
-        for (let i = 1; i < w.cover.length; i++) w.cover[i].update(px, pz, clamp(13 + w.coverK * 7, 14, 28));
+        // (round 19: each kind of cover has its own ring: the grass clumps, the fine grass near you, the flowers)
+        for (const c of w.cover) c.update(px, pz, c.kind === 'grass' ? clamp(8 + w.coverK * 7, 9, 22) : c.kind === 'fine' ? clamp(4 + w.coverK * 3, 4.5, 9) * (TOUCH ? 0.8 : 1) : clamp(13 + w.coverK * 7, 14, 28));
         if (w.waterMesh) { w.waterMesh.position.x = Math.round(px / 32) * 32; w.waterMesh.position.z = Math.round(pz / 32) * 32; }
       }
     };
@@ -3333,11 +3403,17 @@ const World = (() => {
         if (key === last && R === lastR) return; last = key; lastR = R;
         const a = mesh.instanceMatrix.array, ca = mesh.instanceColor.array;
         let n = 0;
+        // round 19 (o.fade): thinner and lower toward the edge of the ring, so the cover fades into the ground
+        // instead of ending at a line (and the far part, small on the screen, costs fewer triangles)
+        const ccx = (cx + 0.5) * o.cell, ccz = (cz + 0.5) * o.cell, Rm = R * o.cell;
         for (const [dx, dz, dd] of offs) {
           if (dd > R + 0.3 || n >= o.cap) break;
           const d = cell(cx + dx, cz + dz);
-          for (let i = 0; i < d.length && n < o.cap; i += 9) {
-            const x = d[i], y = d[i + 1], z = d[i + 2], rot = d[i + 3], s = d[i + 4], sy = d[i + 5], c = Math.cos(rot), sn = Math.sin(rot), q = n * 16;
+          const lim = o.fade ? Math.ceil(d.length / 9 * (1 - 0.6 * smooth((dd - R * 0.45) / (R * 0.55)))) * 9 : d.length;
+          for (let i = 0; i < lim && n < o.cap; i += 9) {
+            const x = d[i], y = d[i + 1], z = d[i + 2], rot = d[i + 3], c = Math.cos(rot), sn = Math.sin(rot), q = n * 16;
+            const fk = o.fade ? 1 - 0.5 * smooth((Math.hypot(x - ccx, z - ccz) - Rm * 0.6) / (Rm * 0.4)) : 1;
+            const s = d[i + 4] * fk, sy = d[i + 5] * fk;
             a[q] = c * s; a[q + 1] = 0; a[q + 2] = -sn * s; a[q + 3] = 0;
             a[q + 4] = 0; a[q + 5] = sy; a[q + 6] = 0; a[q + 7] = 0;
             a[q + 8] = sn * s; a[q + 9] = 0; a[q + 10] = c * s; a[q + 11] = 0;
