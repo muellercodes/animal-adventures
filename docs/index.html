@@ -47426,12 +47426,16 @@ function sheetSettings() {
 // Bug reports. The form is an outside script the web page loads (build.mjs), so everything here does nothing without
 // window.BugReport: no button offline, none in the artifact flavor. Its floating tab is hidden during play, where it
 // could sit on a button. There Settings has "Report a bug", which puts the sheet away first so the form's picture is of
-// the game, and keeps the game paused until the form is closed.
+// the game, and keeps the game paused until the form is closed. On the title screen the tab is pressed instead, and the
+// picture takes a few seconds with nothing to see. The title screen holds still for that (the press sets R.bug, and
+// taps and the way straight back into the game wait on it), or the game starts under the picture and the picture
+// comes out as neither screen.
 function reportBug() {
   const B = window.BugReport; if (!B) return;
   closeSheet(); R.paused = true; R.bug = true;
   requestAnimationFrame(() => requestAnimationFrame(() => B.open()));
 }
+addEventListener('bugreport:press', () => { R.bug = true; });
 addEventListener('bugreport:close', () => { if (!R.bug) return; R.bug = false; if (R.mode === 'play' && !R.sheet) R.paused = false; });
 setInterval(() => { const B = window.BugReport; if (B) B.showButton(R.mode !== 'play'); }, 250);
 window.bugReportContext = () => {
@@ -47686,6 +47690,7 @@ function renderTitle(mode) {
   }
 }
 function play(after) {
+  if (R.bug) return;
   $('titleWrap').hidden = true;
   showLoading('Loading...', () => {
     if (!G.world || G.world.id !== S.world) loadWorld(S.world);
@@ -47724,7 +47729,7 @@ function quitToTitle() {
 
 /* ---------- events ---------- */
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-action]'); if (!b || b.disabled) return;
+  const b = e.target.closest('[data-action]'); if (!b || b.disabled || R.bug) return;
   const v = b.dataset.v;
   switch (b.dataset.action) {
     case 'new': renderTitle('pick'); break;
