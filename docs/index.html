@@ -22422,6 +22422,11 @@ const Animals = (() => {
     g.boundingSphere.radius *= 1.35;
     return g;
   }
+  // A batch's lists are plain arrays of numbers, several times the size of the geometry made from them, and getAssets
+  // keeps every species it has built (its closures hold the batches with it). Once the geometry is made the lists are
+  // emptied, or a world full of animals holds tens of megabytes it never reads again, and iPhone Safari reloads a
+  // page that uses too much memory. The part ranges (parts) stay: fur shells read them.
+  function dropBatch(bt) { for (const k of ['pos', 'nrm', 'uv', 'duv', 'col', 'si', 'sw', 'idx']) bt[k] = []; if (bt.mor) bt.mor = []; }
 
   // ---------- custom small meshes (in rest root space) ----------
   // flat fan / web: outline points (closed polygon, roughly convex) around a center, thickness via two layers
@@ -33495,10 +33500,12 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         const cb = newBatch(ag), C = M.cards;
         pushPart(cb, { name: 'cards', pos: C.pos, nrm: C.nrm, idx: C.idx, weights: C.weights, fluff: false, babyAdd: C.baby }, boneIndex, (v) => [C.uv[v * 2], C.uv[v * 2 + 1]], null, false);
         const cg = batchGeometry(cb, false);
+        dropBatch(cb);
         cg.deleteAttribute('duv');
         geos.push({ geo: cg, mat: cardMaterial(M, false), babyMat: () => cardMaterial(M, true), cards: true });
       }
     } else geos = [{ geo: batchGeometry(furBatch, false), mat: makeFurMat(false), babyMat: spec.babyPaint ? () => makeFurMat(true) : null, fur: true }];
+    dropBatch(furBatch);
     // accent parts (vertex colored)
     if (spec.accent && spec.accent.length) {
       const ab = newBatch(ag), abBaby = spec.accent.some((a) => a.babyCol != null) ? [] : null;
@@ -33518,6 +33525,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         if (abBaby) { const bc = a.babyCol != null ? hex(a.babyCol) : null; for (let i = n0; i < ab.col.length; i += 3) abBaby.push(bc ? s2l(bc[0]) : ab.col[i], bc ? s2l(bc[1]) : ab.col[i + 1], bc ? s2l(bc[2]) : ab.col[i + 2]); }
       }
       const geo = batchGeometry(ab, true);
+      dropBatch(ab);
       // baby accent colors (beaks, legs) live in a second color set swapped in with the baby material
       if (abBaby) geo.userData.babyColor = new THREE.Float32BufferAttribute(abBaby, 3);
       geos.push({ geo, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.accentRough || 0.5, metalness: 0 }), accent: true });
@@ -33548,6 +33556,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       const fmat = fa ? (baby) => featherModelMaterial(fa, fs, baby) : (baby) => new THREE.MeshStandardMaterial({ map: featherTexture(fs, baby), roughness: fs.rough || 0.8, metalness: 0, side: THREE.DoubleSide });
       // (round 17: a bird with no feather blades at all, the kiwi, gets no feather mesh and no feather texture)
       if (fs.list.length) geos.push({ geo: batchGeometry(fb, false), mat: fmat(false), babyMat: fs.babyPaint || fa ? () => fmat(true) : null });
+      dropBatch(fb);
     }
     // eyes
     const eyeDefs = [];
