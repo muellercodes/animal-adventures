@@ -99,7 +99,7 @@ C.baby_offset = baby_offset
 
 # ---------- the heron's colors (flamingo units) ----------
 K = {
-    'blue': hexc(0x6E7E90), 'blueLt': hexc(0x93A2B2), 'blueDk': hexc(0x4E5A68), 'neck': hexc(0x8C8A94), 'white': hexc(0xEDEDE8),
+    'blue': hexc(0x6E7E90), 'blueLt': hexc(0x93A2B2), 'blueDk': hexc(0x4E5A68), 'neck': hexc(0x5E5A68), 'white': hexc(0xEDEDE8),
     'black': hexc(0x18191C), 'belly': hexc(0x3E4248), 'rust': hexc(0x9A5634), 'bill': hexc(0xD8B23C), 'billDk': hexc(0x6A5A36),
     'leg': hexc(0x7E7A58), 'legDk': hexc(0x4E4A38), 'lid': hexc(0x8A8A50),
 }
@@ -125,8 +125,10 @@ def paint(P, N, c):
     # the neck gray, its front white streaked black
     nk = np.clip(R['neck'], 0, 1)
     ncol = np.tile(K['neck'], (len(P), 1))
-    front = sstep(0.2, 0.7, Nm[:, 2] - 0.3 * np.abs(Nm[:, 0]))
-    streak = sstep(0.4, 0.8, np.sin(x * 900 + fbm(Pm * 90, 2, 7) * 2)) * sstep(1.0, 1.3, y)
+    # (round 20 fix: the first neck gray, 0x8C8A94, rendered nearly white on the thin, sunlit neck under the game's
+    # tone mapping, and the white front was wide: a darker gray-lavender, and only a narrow white stripe down the front)
+    front = sstep(0.62, 0.88, Nm[:, 2] - 0.7 * np.abs(Nm[:, 0]))
+    streak = sstep(0.3, 0.7, np.sin(x * 1400 + fbm(Pm * 90, 2, 7) * 2)) * sstep(1.0, 1.3, y)
     ncol = mix(ncol, K['white'], front * (1 - 0.7 * streak))
     col = mix(col, ncol, nk)
     # the head: white face and crown, a broad black stripe over each eye back to the nape
