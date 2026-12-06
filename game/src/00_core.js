@@ -443,7 +443,8 @@ Object.assign(SPECIES, {
   heron: { name: 'Great blue heron', many: 'Great blue herons', eats: ['fish', 'smallfish', 'worm', 'bugs'], fav: 'fish', fly: true, flySpeed: 9, price: 850, egg: 0xB8D4D2, outdoor: true, baby: 'Heron chick' },
   pelican: { name: 'Brown pelican', many: 'Brown pelicans', eats: ['fish', 'smallfish'], fav: 'fish', fly: true, soars: true, swim: true, swimSpeed: 2.2, flySpeed: 11, price: 950, egg: 0xF2F0EA, outdoor: true, baby: 'Pelican chick' },
 });
-SHOP.push('goose', 'mandarin', 'loon', 'heron', 'pelican');
+// round 20 lead: sorted into the Shop by price, as the small birds are
+for (const id of ['mandarin', 'goose', 'loon', 'heron', 'pelican']) { let i = SHOP.length; while (i > 0 && SPECIES[SHOP[i - 1]].price > SPECIES[id].price) i--; SHOP.splice(i, 0, id); }
 SMALL_PREY.push('mandarin');
 // a girl mandarin is gray-brown with a white eye ring and no sails or orange whiskers (her own colors on his sculpt;
 // the game leaves out his sail and whisker feathers); the others look alike, the boys a little bigger
@@ -455,6 +456,27 @@ Object.assign(SEX_LOOK, {
 // off only in the pixel check's copy of the build)
 const R20_WILD = true;
 // round 20: water birds (end)
+// ===== round 20: small and pet birds =====
+// A house sparrow, an American goldfinch, an eastern bluebird, a pileated woodpecker, a budgerigar and a sulphur-crested
+// cockatoo. New flag, only on the woodpecker: trunk (it climbs tree trunks clinging upright, propped on its tail, and
+// drums on them; wild ones go to a trunk now and then by themselves: 60_actors Wild, anim.trunk in 40_animals). A girl
+// sparrow, goldfinch, bluebird, woodpecker and budgie has her own colors (her coat on the boy's sculpt), a girl cockatoo
+// her reddish brown eyes.
+Object.assign(SPECIES, {
+  sparrow: { name: 'Sparrow', many: 'Sparrows', eats: ['seeds', 'bugs', 'berries', 'bread'], fav: 'seeds', fly: true, flySpeed: 9, hop: true, hopV: 1.6, price: 150, egg: 0xE6E8DC, eggSpeck: [0.5, 0.44, 0.36], baby: 'Sparrow chick' },
+  goldfinch: { name: 'Goldfinch', many: 'Goldfinches', eats: ['seeds', 'berries'], fav: 'seeds', fly: true, flySpeed: 9, hop: true, hopV: 1.5, price: 190, egg: 0xDDE8EC, baby: 'Goldfinch chick' },
+  bluebird: { name: 'Bluebird', many: 'Bluebirds', eats: ['bugs', 'berries', 'worm'], fav: 'bugs', fly: true, flySpeed: 9, hop: true, hopV: 1.7, price: 230, egg: 0xA8CCE2, baby: 'Bluebird chick' },
+  woodpecker: { name: 'Woodpecker', many: 'Woodpeckers', eats: ['bugs', 'berries', 'acorn', 'worm'], fav: 'bugs', fly: true, flySpeed: 10, hop: true, hopV: 2.0, climb: true, trunk: true, outdoor: true, price: 450, egg: 0xF6F4EE, baby: 'Woodpecker chick' },
+  budgie: { name: 'Budgie', many: 'Budgies', eats: ['seeds', 'lettuce', 'apple', 'corn'], fav: 'seeds', fly: true, flySpeed: 10, hop: true, hopV: 1.6, price: 200, egg: 0xF6F4EE, baby: 'Budgie chick' },
+  cockatoo: { name: 'Cockatoo', many: 'Cockatoos', eats: ['seeds', 'acorn', 'apple', 'berries', 'corn'], fav: 'seeds', fly: true, flySpeed: 10, price: 900, egg: 0xF6F4EE, baby: 'Cockatoo chick' },
+});
+for (const id of ['sparrow', 'goldfinch', 'budgie', 'bluebird', 'woodpecker', 'cockatoo']) { let i = SHOP.length; while (i > 0 && SPECIES[SHOP[i - 1]].price > SPECIES[id].price) i--; SHOP.splice(i, 0, id); }
+SMALL_PREY.push('sparrow', 'goldfinch', 'bluebird', 'budgie');
+Object.assign(SEX_LOOK, {
+  sparrow: { base: 'm', f: { model: true, size: 0.97 } }, goldfinch: { base: 'm', f: { model: true } }, bluebird: { base: 'm', f: { model: true } },
+  woodpecker: { base: 'm', f: { model: true, size: 0.94 } }, budgie: { base: 'm', f: { model: true } }, cockatoo: { base: 'm', f: { model: true } },
+});
+// ===== round 20: small and pet birds (end) =====
 const sexLook =(id, sex) => (SEX_LOOK[id] && SEX_LOOK[id][sex]) || null;
 const sexOf = (id) => (S.sex && (S.sex[id] === 'm' || S.sex[id] === 'f') ? S.sex[id] : (SEX_LOOK[id] && SEX_LOOK[id].base) || 'f');
 // the grown-up's name for a boy or a girl ("Lioness", "Rooster"), else the species' own name

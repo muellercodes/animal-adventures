@@ -1,0 +1,164 @@
+{
+ "v": 2,
+ "id": "sparrow",
+ "data": "sparrow.bin",
+ "enc": "deflate",
+ "raw": 74322,
+ "maps": {
+  "color": "sparrow-color.webp",
+  "normal": "sparrow-normal.webp",
+  "babyColor": "sparrow-babycolor.webp",
+  "fur": "sparrow-fur.webp",
+  "babyNormal": "sparrow-babynrm.webp",
+  "feather": "sparrow-feather.webp",
+  "featherNormal": "sparrow-feathernrm.webp",
+  "babyFeather": "sparrow-babyfeather.webp"
+ },
+ "nv": 2088,
+ "ntri": 2991,
+ "nbv": 2088,
+ "nbt": 2991,
+ "bbox": [
+  -0.093629,
+  -0.000591,
+  -0.051529,
+  0.093629,
+  0.103438,
+  0.068709
+ ],
+ "bones": [
+  "hips",
+  "tail",
+  "neck",
+  "head",
+  "thighL",
+  "thighR",
+  "shinL",
+  "shinR",
+  "hmetaL",
+  "hmetaR",
+  "hpawL",
+  "hpawR",
+  "wingL",
+  "wingR",
+  "wforeL",
+  "wforeR",
+  "whandL",
+  "whandR",
+  "f0L",
+  "f0R",
+  "f1L",
+  "f1R",
+  "f2L",
+  "f2R",
+  "f3L",
+  "f3R",
+  "f4L",
+  "f4R",
+  "f5L",
+  "f5R",
+  "f6L",
+  "f6R",
+  "f7L",
+  "f7R",
+  "f8L",
+  "f8R",
+  "f9L",
+  "f9R",
+  "f10L",
+  "f10R",
+  "f11L",
+  "f11R",
+  "f12L",
+  "f12R",
+  "f13L",
+  "f13R",
+  "f14L",
+  "f14R",
+  "f15L",
+  "f15R",
+  "ctag"
+ ],
+ "eye": {
+  "p": [
+   0.01176,
+   0.0906,
+   0.0546
+  ],
+  "r": 0.00312,
+  "dir": [
+   0.9091,
+   0.101,
+   0.4041
+  ],
+  "lid": [
+   0.84,
+   -0.84,
+   0.1
+  ],
+  "iris": 1971212,
+  "irisR": 0.95,
+  "pupilR": 0.5,
+  "rim": 920072,
+  "lidCol": 2761760,
+  "babyLidCol": 4078650
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "head",
+   0.3
+  ],
+  "w": 0.8,
+  "babyAt": 0.35,
+  "hug": true,
+  "babyK": 1.6,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.0839,
+  0.0682
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 8020040,
+ "fur": {
+  "len": 0.0096,
+  "n": 5,
+  "lean": 0.35,
+  "tile": 0.0007199999999999999,
+  "babyLen": 1.0,
+  "babyLean": 0.35,
+  "shade": 0.88,
+  "babyOnly": true,
+  "uvm": 0.1459
+ },
+ "bdelta": 0.085229,
+ "belly": [
+  0.0,
+  -0.0006,
+  0
+ ],
+ "srgb": [
+  "babyColor",
+  "feather",
+  "babyFeather"
+ ],
+ "feathers": {
+  "cols": 8
+ }
+}

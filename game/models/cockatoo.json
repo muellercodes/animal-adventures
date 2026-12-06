@@ -1,0 +1,167 @@
+{
+ "v": 2,
+ "id": "cockatoo",
+ "data": "cockatoo.bin",
+ "enc": "deflate",
+ "raw": 76812,
+ "maps": {
+  "color": "cockatoo-color.webp",
+  "normal": "cockatoo-normal.webp",
+  "babyColor": "cockatoo-babycolor.webp",
+  "fur": "cockatoo-fur.webp",
+  "babyNormal": "cockatoo-babynrm.webp",
+  "feather": "cockatoo-feather.webp",
+  "featherNormal": "cockatoo-feathernrm.webp",
+  "babyFeather": "cockatoo-babyfeather.webp"
+ },
+ "nv": 2180,
+ "ntri": 2992,
+ "nbv": 2180,
+ "nbt": 2992,
+ "bbox": [
+  -0.207299,
+  -0.000496,
+  -0.1008,
+  0.207299,
+  0.288697,
+  0.117742
+ ],
+ "bones": [
+  "hips",
+  "tail",
+  "neck",
+  "head",
+  "crest",
+  "thighL",
+  "thighR",
+  "shinL",
+  "shinR",
+  "hmetaL",
+  "hmetaR",
+  "hpawL",
+  "hpawR",
+  "wingL",
+  "wingR",
+  "wforeL",
+  "wforeR",
+  "whandL",
+  "whandR",
+  "f0L",
+  "f0R",
+  "f1L",
+  "f1R",
+  "f2L",
+  "f2R",
+  "f3L",
+  "f3R",
+  "f4L",
+  "f4R",
+  "f5L",
+  "f5R",
+  "f6L",
+  "f6R",
+  "f7L",
+  "f7R",
+  "f8L",
+  "f8R",
+  "f9L",
+  "f9R",
+  "f10L",
+  "f10R",
+  "f11L",
+  "f11R",
+  "f12L",
+  "f12R",
+  "f13L",
+  "f13R",
+  "f14L",
+  "f14R",
+  "f15L",
+  "f15R",
+  "crest2",
+  "crest3",
+  "ctag"
+ ],
+ "eye": {
+  "p": [
+   0.02163,
+   0.26779,
+   0.07762
+  ],
+  "r": 0.00443,
+  "dir": [
+   0.9398,
+   0.12,
+   0.3199
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 1183244,
+  "irisR": 0.95,
+  "pupilR": 0.6,
+  "rim": 6982824,
+  "lidCol": 11060440,
+  "babyIris": 1708556,
+  "babyLidCol": 14200996
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "head",
+   0.35
+  ],
+  "babyAt": 0.4,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.2366,
+  0.1117
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 15395040,
+ "fur": {
+  "len": 0.0208,
+  "n": 5,
+  "lean": 0.3,
+  "tile": 0.0019199999999999998,
+  "babyLen": 1.0,
+  "babyLean": 0.3,
+  "shade": 0.88,
+  "babyOnly": true,
+  "uvm": 0.276
+ },
+ "bdelta": 0.181763,
+ "belly": [
+  0.0,
+  0.0742,
+  0
+ ],
+ "srgb": [
+  "babyColor",
+  "feather",
+  "babyFeather"
+ ],
+ "feathers": {
+  "cols": 8
+ }
+}

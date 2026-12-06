@@ -2288,3 +2288,70 @@ VOXEL=0.003 TRIS=6400 TEX=768 BLENDER_PY=... python3 tools/blender/make.py pelic
 - Budget (`TEX=768`): goose 6.19k triangles, 175 KB of files (about 233 KB in the page); mandarin 5.98k, 181 KB (242
   KB), the hen's coat 53 KB (70 KB); loon 5.98k, 180 KB (240 KB); heron 6.17k, 192 KB (256 KB); pelican 6.4k, 190 KB
   (253 KB). Icons 178 KB for the five (11 pictures). About 3 to 5 minutes of Blender each on the shared machine.
+
+## Round 20: six small and pet birds refitted from existing birds (`sparrow.py`, `goldfinch.py`, `bluebird.py`, `woodpecker.py`, `budgie.py`, `cockatoo.py`)
+
+All six are `refit.py` species, as in rounds 16 and 17. The sparrow (1.2), the goldfinch (0.9) and the pileated
+woodpecker (3.3, with `DROP` 0.008: shorter legs) are the chickadee at a new size; the bluebird is the robin's file
+(`robin.py` runs first, its bill, head and paint are then changed) at 1.33 instead of 1.85; the budgie (0.6) and the
+sulphur-crested cockatoo (1.6) are the cockatiel (`refit.load('cockatiel')`: its own hooks are in game meters with its
+KS 0.42 inside, so refit's KS is relative to the cockatiel and the shapes are still changed in macaw units). The game's
+specs use the same numbers (`songBird` for the first four, `scaleBird(SPEC.cockatiel(), k)` for the parrots).
+
+```bash
+python3 tools/blender/export_rig.py sparrow     # and goldfinch, bluebird, woodpecker, budgie, cockatoo
+VOXEL=0.0007 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py sparrow sculpt export
+VOXEL=0.0006 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py goldfinch sculpt export
+VOXEL=0.0008 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py bluebird sculpt export
+VOXEL=0.0016 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py woodpecker sculpt export
+VOXEL=0.00055 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py budgie sculpt export
+VOXEL=0.0014 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py cockatoo sculpt export
+BLENDER_PY=... python3 tools/blender/coat.py sparrowf    # and goldfinchf, bluebirdf, woodpeckerf, budgief, cockatoof
+```
+
+(Delete the `<id>-color-baby.webp` export.py writes for each of the six; nothing reads it.)
+
+- Wing tips on the hips: a few vertices far out on the sculpted wing arm (which lies spread out to the side in the rest
+  pose) fell to the hips in `part_weights` and stuck out sideways as thin spikes when the wing folded (the goldfinch and
+  the bluebird). The four chickadee birds' `fix_weights` now puts every vertex well out along the arm on the wing bones,
+  as the cockatiel's does.
+- Masks in the eye's own frame (`EYE_SIDE`, `EYE_UP`, `EYE_DIR`) are no use for lines along the head: the chickadee's eye
+  looks mostly sideways, so a band in that frame runs right round the head. The sparrow's eye lines, the girl's pale
+  stripe over the eye and the woodpecker's stripes are drawn from y and z (forward) instead.
+- The house sparrow: the cardinal's cone bill made smaller, a smaller head (the eye moved onto it), a fuller body. A gray
+  crown, chestnut behind the eye and down the side of the nape (kept off the back), a black line from the bill to the
+  eye, pale gray cheeks, the black bib, a brown back with black streaks down the middle of each feather (`streaks()`,
+  from the plumage pattern's across-coordinate `b`), the white wing bar on the median coverts only (the game's
+  `mcov`/`pcov` cells are moved off atlas cell 3). The girl (`sparrowf.py`): buff-brown, a pale buff stripe over the
+  eye, a dark line behind it, no bib, a horn bill.
+- The American goldfinch: a small sharp pink-orange cone, lemon yellow, the black cap on the forehead only (down to the
+  eye), white under the tail; the atlas gives the black wings their white bars (greater and median coverts) and the
+  yellow shoulder. The girl: olive and dull yellow, no cap, buff wing bars.
+- The eastern bluebird: the robin's thrush body with a short thin bill and a rounder, bigger head; royal blue with the
+  rusty orange throat and breast (the robin's white throat zone is orange here) and a white belly. The girl: gray-blue
+  with a paler orange breast and the robin's broken eye ring.
+- The pileated woodpecker: a slimmer, longer body, a long thin neck (`neck()`), a small long head carried forward, the
+  tall crest swept back from the crown (a chain flattened side to side), a long straight chisel bill (flat sided), small
+  pale eyes, two toes forward and two back (zygodactyl `TOES`). Paint zones from y and z: the red crest, the thin white
+  stripe over the eye, the broad white stripe from the bill under the eye and down the neck, the red moustache, the
+  white chin; black flight feathers with white bases (the flash in flight), stiff pointed tail feathers (atlas tip
+  0.12). The chick's crest is pulled in to a short tuft (`_baby_extra`). The girl (`woodpeckerf.py`): a black forehead
+  and a black moustache; she keeps the boy's atlas (no `FEATHER_ATLAS` of her own).
+- The budgerigar: the cockatiel without the crest ridge, a smaller beak (`BEAK_S` 0.46) with the cere over its base (an
+  ellipsoid on the head, painted blue; `budgief.py` paints it tan). The yellow mask, the black-barred crown, nape and
+  back (each feather black with a yellow edge: a band from the plumage pattern's along-coordinate `a`), the violet
+  cheek patches and the three throat spots each side (on the throat's surface: the first try put them inside the
+  neck); green flight feathers with a yellow band, black coverts edged yellow, a blue tail.
+- The sulphur-crested cockatoo: the cockatiel's head without the ridge, fuller, a big deep beak (`BEAK_S` 0.78, with
+  the head box, bounds and face patch made bigger), a fuller chest. White, a faint yellow wash on the ear coverts,
+  the bare pale blue eye ring, white flight feathers washed sulphur yellow underneath. The crest is the game's blades on
+  three bones (see the game notes); atlas cell 6 is its long yellow feather. The girl's only difference is her
+  reddish brown eye: `cockatoof.py` sets `OWN_COLOR = False` (new in `coat.py`, off for every other variant), so her
+  json brings only her settings and the game takes the boy's maps.
+- The goldfinch's body is slimmed as the robin's (0.92 across): on the chickadee's full body its folded wings sank
+  into the sides, and a goldfinch's black wings are one of the things it is known by.
+- Budget (`TEX=768`, the robin's map layout: about 11 / 8 MB of texture memory with mipmaps on a desktop / phone once
+  the species and its chicks are on screen, a girl's coat about 4.5 / 2.8 MB more): about 6.0k triangles each; files
+  sparrow 154 KB (girl 42 KB), goldfinch 166 KB (39 KB), bluebird 180 KB (44 KB), woodpecker 138 KB (girl 11 KB: her
+  color map only), budgie 184 KB (37 KB), cockatoo 198 KB (girl: her json only); about a third more inside the page's
+  model files. About 4 to 6 minutes of Blender each on the shared machine.

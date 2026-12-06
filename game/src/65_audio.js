@@ -519,6 +519,77 @@ const Sound = (() => {
       // round 17: pterodactyl: croaking screeches, a hoarse rasp sliding down, twice (a hatchling's thin squeaks)
       case 'pterodactyl': if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.15, f: 2200, f2: 1700, dur: 0.1, type: 'sawtooth', bp: 2400, q: 3, vol: vol * 0.4 }); } else {
         for (let i = 0; i < 2; i++) { const t0 = t + i * 0.7; T({ t: t0, f: 820, f2: 520, dur: 0.5, a: 0.02, type: 'sawtooth', bp: 1300, q: 1.6, vib: 38, vibAmt: 60, vol: vol * 0.9 }); T({ t: t0, f: 1640, f2: 1100, dur: 0.45, type: 'square', bp: 2600, q: 2, vol: vol * 0.25 }); noise({ t: t0 + 0.05, f: 1900, q: 0.9, dur: 0.4, vol: vol * 0.3, pan }); } } break;
+      // ===== round 20: small and pet birds =====
+      // house sparrow: a run of plain chirps, "cheep cheep chirrup" (a chick's fast begging peeps)
+      case 'sparrow': {
+        if (k > 1) { for (let i = 0; i < 6; i++) T({ t: t + i * 0.09, f: 4600, f2: 5200, dur: 0.05, a: 0.004, vol: vol * 0.3 }); break; }
+        const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) { const t0 = t + i * 0.2 + Math.random() * 0.04, f = 3300 + Math.random() * 500; T({ t: t0, f, f2: f * 0.78, dur: 0.07, a: 0.004, type: 'triangle', vol: vol * 0.55 }); T({ t: t0 + 0.06, f: f * 0.8, f2: f * 1.05, dur: 0.05, a: 0.004, type: 'square', bp: 3600, q: 2.5, vol: vol * 0.18 }); }
+        break;
+      }
+      // American goldfinch: a bright, long twittering song of quick varied notes and trills; in flight its "po-ta-to-chip"
+      // (a chick's thin peeps)
+      case 'goldfinch': {
+        if (k > 1) { for (let i = 0; i < 4; i++) T({ t: t + i * 0.11, f: 5200, f2: 5600, dur: 0.05, a: 0.004, vol: vol * 0.28 }); break; }
+        if (b && b.mode === 'fly') { const fs = [3800, 4400, 4100, 5000]; for (let i = 0; i < 4; i++) T({ t: t + i * 0.1, f: fs[i], f2: fs[i] * (i === 3 ? 0.8 : 1.1), dur: 0.06, a: 0.004, vol: vol * 0.45 }); break; }
+        let tc = t;
+        for (let i = 0; i < 12; i++) {
+          const f = 3600 + Math.random() * 2400;
+          if (i % 4 === 3) { for (let j = 0; j < 5; j++) T({ t: tc + j * 0.035, f: f * 1.1, f2: f * 0.9, dur: 0.025, a: 0.003, vol: vol * 0.35 }); tc += 0.2; }
+          else { T({ t: tc, f, f2: f * (0.8 + Math.random() * 0.45), dur: 0.07, a: 0.005, vib: 40, vibAmt: 120, vol: vol * 0.42 }); tc += 0.09 + Math.random() * 0.04; }
+        }
+        break;
+      }
+      // eastern bluebird: a soft, low warble, "chur-lee, chur-chur-lee" (a chick's soft peeps)
+      case 'bluebird': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.14, f: 3800, f2: 4200, dur: 0.06, a: 0.005, vol: vol * 0.26 }); break; }
+        const ph = [[1700, 2300, 0.14], [2300, 2000, 0.16], [1600, 2100, 0.12], [1700, 2200, 0.12], [2200, 1900, 0.2]];
+        let tc = t;
+        for (let i = 0; i < ph.length; i++) { const [f, f2, d] = ph[i]; T({ t: tc, f, f2, dur: d, a: 0.02, vib: 22, vibAmt: 70, vol: vol * 0.42 }); T({ t: tc, f: f * 2, f2: f2 * 2, dur: d * 0.8, a: 0.02, vol: vol * 0.08 }); tc += d + (i === 1 ? 0.3 : 0.04); }
+        break;
+      }
+      // pileated woodpecker: a loud, wild, laughing "wuk-wuk-wuk-wuk", rising and falling; on a trunk it drums instead, a
+      // fast roll of knocks that slows and fades (a chick's hoarse begging churrs)
+      case 'woodpecker': {
+        if (k > 1) { for (let i = 0; i < 5; i++) { T({ t: t + i * 0.1, f: 2000, f2: 1700, dur: 0.07, type: 'sawtooth', bp: 2400, q: 2, vol: vol * 0.3 }); } break; }
+        if (b && b.mode === 'climb') {
+          let tc = t;
+          for (let i = 0; i < 20; i++) { const g = 1 - i / 22; noise({ t: tc, f: 650, q: 1.6, dur: 0.03, a: 0.002, vol: vol * 0.9 * g, pan }); T({ t: tc, f: 260, f2: 180, dur: 0.035, a: 0.002, type: 'triangle', vol: vol * 0.6 * g }); tc += 0.06 + i * 0.002; }
+          break;
+        }
+        const n = 9 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < n; i++) {
+          const u = i / (n - 1), env = Math.sin(Math.PI * Math.min(1, u * 1.3 + 0.1)), f = 1050 + 180 * Math.sin(u * Math.PI);
+          T({ t: t + i * 0.13, f, f2: f * 0.86, dur: 0.09, a: 0.006, type: 'sawtooth', bp: 1500, q: 1.8, vol: vol * (0.35 + 0.6 * env) });
+          T({ t: t + i * 0.13, f: f * 2, f2: f * 1.7, dur: 0.07, a: 0.006, type: 'square', bp: 2600, q: 2.2, vol: vol * 0.12 * env });
+        }
+        break;
+      }
+      // budgerigar: a cheerful chattering warble, quick squeaks and whistles running up and down (a chick's begging
+      // squeaks)
+      case 'budgie': {
+        if (k > 1) { for (let i = 0; i < 5; i++) T({ t: t + i * 0.1, f: 3400, f2: 3000, dur: 0.06, type: 'triangle', vol: vol * 0.3 }); break; }
+        let tc = t;
+        for (let i = 0; i < 14; i++) {
+          const f = 2200 + Math.random() * 2600, d = 0.04 + Math.random() * 0.06;
+          T({ t: tc, f, f2: f * (0.7 + Math.random() * 0.7), dur: d, a: 0.004, type: i % 3 === 0 ? 'square' : 'triangle', bp: i % 3 === 0 ? 3200 : undefined, q: 2, vib: 50, vibAmt: 200, vol: vol * 0.38 });
+          tc += d + 0.015 + Math.random() * 0.03;
+        }
+        break;
+      }
+      // sulphur-crested cockatoo: a very loud, harsh, grating screech, often two (a chick's rasping begging)
+      case 'cockatoo': {
+        if (k > 1) { noise({ t, f: 2400, q: 1.5, dur: 0.35, a: 0.03, vol: vol * 0.35, pan }); T({ t, f: 1400, f2: 1250, dur: 0.3, type: 'sawtooth', bp: 2200, q: 2, vol: vol * 0.25 }); break; }
+        const n = Math.random() < 0.5 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const t0 = t + i * 0.75;
+          T({ t: t0, f: 1250, f2: 1050, dur: 0.6, a: 0.02, type: 'sawtooth', bp: 2100, q: 1.3, vib: 48, vibAmt: 140, vol: vol * 1.0 });
+          T({ t: t0, f: 2500, f2: 2100, dur: 0.55, a: 0.02, type: 'square', bp: 3400, q: 1.6, vib: 48, vibAmt: 260, vol: vol * 0.3 });
+          noise({ t: t0, f: 2600, f2: 2200, q: 0.9, dur: 0.6, a: 0.02, vol: vol * 0.5, pan });
+        }
+        break;
+      }
+      // ===== round 20: small and pet birds (end) =====
     }
   }
 
