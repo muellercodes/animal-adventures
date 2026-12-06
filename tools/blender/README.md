@@ -2285,3 +2285,6 @@ looks it up): these four use the eagle's.
   patch there), a long bony tail (`tail()`, merged into the trunk in `shape()` and `parts()`; `_spine_u` puts all of it
   on the tail bone; `BOUNDS` reach z -0.66), trousers down to the ankle, thin scaly toes with long sharp claws. Black and
   sooty gray. The game hangs the tail's feather pairs on the tail bone.
+- Budget (`TEX=768`, the raven's map sizes, so about 10.9 MB of texture memory desktop and 7.6 MB on a phone when a
+  grown-up and a chick are on screen): falcon 5.98k triangles, 256 KB of files; gull 6.0k, 165 KB; phoenix 6.17k, 189 KB;
+  Archaeopteryx 6.18k, 168 KB. Icons 25 to 34 KB each. About 4 to 6 minutes of Blender each on the shared machine.

@@ -161,7 +161,7 @@ C.bone_tips = _bone_tips0
 # ---------- plumage (eagle units) ----------
 K = {
     'black': hexc(0x151517), 'blackHi': hexc(0x26272B), 'sooty': hexc(0x3A3B40), 'edge': hexc(0x45464C),
-    'skin': hexc(0x3C3836), 'skinHi': hexc(0x5A5450), 'lip': hexc(0x6A5E58), 'tooth': hexc(0xEAE2CC), 'claw': hexc(0x2A2420), 'clawTip': hexc(0x15110E),
+    'skin': hexc(0x2E2A28), 'skinHi': hexc(0x4A4440), 'lip': hexc(0x7A6A60), 'tooth': hexc(0xEAE2CC), 'claw': hexc(0x2A2420), 'clawTip': hexc(0x15110E),
     'foot': hexc(0x3E3C3A), 'footHi': hexc(0x5A5652), 'lid': hexc(0x2E2A28),
 }
 
@@ -190,7 +190,11 @@ def paint(P, N, c):
     tt = teeth(P)
     bcol = mix(bcol, K['tooth'], sstep(0.0006, 0.0, tt))
     col = mix(col, bcol, bl)
-    col = mix(col, K['lid'], R['lids'] * sstep(C.EYE_R + 0.0024, C.EYE_R + 0.0008, np.linalg.norm(Pm - C.EYE_C, axis=1)) * 0.8)
+    # bare scaly skin round the eye and on to the snout (more reptile than bird)
+    de = np.linalg.norm(Pm - C.EYE_C, axis=1)
+    face = np.clip(R['head'] + R['lids'], 0, 1) * np.maximum(sstep(0.017, 0.012, de), sstep(0.212, 0.222, z) * sstep(0.37, 0.378, y))
+    col = mix(col, mix(np.tile(K['skin'], (n, 1)), K['skinHi'], sstep(0.05, 0.35, f1) * 0.35), face)
+    col = mix(col, K['lid'], R['lids'] * sstep(C.EYE_R + 0.0024, C.EYE_R + 0.0008, de) * 0.8)
     # the fingers and their claws on the wing's front edge
     fg = sstep(0.0008, 0.0, fingers(Pm)) * R['arm']
     col = mix(col, mix(np.tile(K['skin'], (n, 1)), K['claw'], sstep(0.0, 0.01, z - 0.11)), fg)

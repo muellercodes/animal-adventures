@@ -14462,7 +14462,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     s.bones.push(['crest', 'head', ...S3([0, 0.428, 0.204])]);
     // (it stands less upright than the eagle and carries its long tail raised, like a pheasant, so the plumes trail
     // behind it over the ground instead of pointing down into it)
-    Object.assign(s.anim, { crest: 'crest', crestHappy: 0.45, crestSleep: 0.5, crestFly: -0.35, soar: { climb: 0.7, every: 6, beats: 3 }, lookPeriod: 3, lookRate: 4, standPitch: -0.36, standTail: 0.62, flyTail: 0.06, sleepTail: 0.5 });
+    Object.assign(s.anim, { crest: 'crest', crestHappy: 0.45, crestSleep: 0.5, crestFly: -0.35, soar: { climb: 0.7, every: 6, beats: 3 }, lookPeriod: 3, lookRate: 4, standPitch: -0.36, standTail: 0.62, flyTail: 0.06, sleepTail: 0.15 });
     eagleFlap(s, { amp: 44, rate: 2.2 });
     reEagleWing(s, { pl: [0.95, 1.05], pw: 0.92, sp: [60, 0], sl: 1.0 });
     // (the ember glow's color and brightness threshold, shared by every phoenix's feather material; phoenixFx flickers it)
@@ -14526,12 +14526,12 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       m4.compose(v.set(Math.cos(a) * r, s3 * 0.35, Math.sin(a) * r), q.setFromEuler(e.set(hash3(i, 1, 2) * 3, hash3(i, 2, 2) * 3, 0)), new T.Vector3(s3 * 1.3, s3 * 0.7, s3));
       for (let j = 0; j < lp.length; j += 3) { v.set(lp[j], lp[j + 1], lp[j + 2]).applyMatrix4(m4); np.push(v.x, v.y, v.z); }
     }
-    // (every third lump a bright ember, the rest dark charcoal glowing only a little)
+    // (every other lump a bright ember, the rest dark charcoal glowing a deep red)
     const per = lp.length, hot = [], cold = [];
-    for (let i = 0; i < 18; i++) (i % 3 ? cold : hot).push(...np.slice(i * per, (i + 1) * per));
+    for (let i = 0; i < 18; i++) (i % 2 ? cold : hot).push(...np.slice(i * per, (i + 1) * per));
     const geoOf = (a) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
-    const nm = new T.MeshStandardMaterial({ color: 0x3A0E04, emissive: 0xFF4A0A, emissiveIntensity: 1, roughness: 0.9, flatShading: true });
-    const cm = new T.MeshStandardMaterial({ color: 0x16100E, emissive: 0xB02A06, emissiveIntensity: 0.3, roughness: 1, flatShading: true });
+    const nm = new T.MeshStandardMaterial({ color: 0x200800, emissive: 0xFF3C08, emissiveIntensity: 1, roughness: 0.9, flatShading: true });
+    const cm = new T.MeshStandardMaterial({ color: 0x0E0806, emissive: 0x8A1804, emissiveIntensity: 0.5, roughness: 1, flatShading: true });
     const nest = new T.Group(); nest.add(new T.Mesh(geoOf(hot), nm), new T.Mesh(geoOf(cold), cm)); nest.visible = false; root.add(nest);
     const inv = new T.Matrix4(), tmp = new T.Vector3();
     let next = 0, sl = 0, was = 'ground', clock = 0, seed = (R.rnd * 1e6) | 0;
@@ -14552,7 +14552,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       root.updateWorldMatrix(true, false);
       sl = damp(sl, mode === 'sleep' ? 1 : 0, mode === 'sleep' ? 1.2 : 4, dt);
       nest.visible = sl > 0.02;
-      if (nest.visible) { nest.scale.set(1, sl, 1); nm.emissiveIntensity = (0.5 + 0.5 * fk) * sl; cm.emissiveIntensity = (0.2 + 0.15 * fk) * sl; }
+      if (nest.visible) { nest.scale.set(1, sl, 1); nm.emissiveIntensity = (0.6 + 0.5 * fk) * sl; cm.emissiveIntensity = (0.35 + 0.25 * fk) * sl; }
       // new sparks: from the tail and the wingtips in flight, rising from the nest asleep, a burst on waking
       if (mode === 'fly') {
         next -= dt;
@@ -14607,7 +14607,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     delete s.anim.grab;
     eagleFlap(s, { amp: 52, rate: 3.6, upFold: 0.18, twist: 5, glide: 2.5 });
     Object.assign(s.anim, { standPitch: -0.22, walk: 0.55, run: 1.8, waddle: 0.05, soar: { climb: 0.5, every: 2.2, beats: 6 }, fl: { splay: 4, bob: 0.06 },
-      lookPeriod: 1.6, lookRate: 8, headBob: 0.5, tailWag: 0.1, standTail: 0.04, flyTail: 0.0 });
+      lookPeriod: 1.6, lookRate: 8, headBob: 0.5, tailWag: 0.1, standTail: 0.3, flyTail: 0.0 });
     s.baby.tail = 0.45;
     s.eyes = [Object.assign(s.eyes[0], { iris: 0xC88A2A, irisR: 0.9, pupilR: 0.4, rim: 0x5A3A10, babyIris: 0xC88A2A })];
     reEagleWing(s, { pl: [0.9, 0.88], pw: 1.0, sp: [72, 26], sl: 1.0 });
@@ -14618,8 +14618,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       // pointing nearly straight back
       for (let i = 0; i < 13; i++) {
         const u = i / 12;
-        tl.push({ bone: 'tail', mirror: true, base: S3([0.007 * (1 - u * 0.5), lerp(0.262, 0.248, u), lerp(-0.21, -0.6, u)]), yaw: lerp(42, 80, u * u) * DEG, pitch: -3 * DEG, roll: 8 * DEG,
-          len: lerp(0.07, 0.15, Math.sqrt(u)) * k, wid: lerp(0.026, 0.034, u) * k, curl: 0.04, tip: md ? undefined : 0.5, cell: fcell(5) });
+        tl.push({ bone: 'tail', mirror: true, base: S3([0.007 * (1 - u * 0.5), lerp(0.262, 0.248, u), lerp(-0.21, -0.6, u)]), yaw: lerp(34, 76, u * u) * DEG, pitch: -3 * DEG, roll: 8 * DEG,
+          len: lerp(0.12, 0.24, Math.sqrt(u)) * k, wid: lerp(0.04, 0.05, u) * k, curl: 0.04, tip: md ? undefined : 0.5, cell: fcell(5) });
       }
       f.list = f.list.filter((b) => b.bone !== 'tail').concat(tl);
       f.paint = (u, t, C) => { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); vane(s2, t, C, kk === 0 ? K.black : K.gray, K.gray, K.black); };
