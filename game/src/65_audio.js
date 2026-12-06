@@ -426,6 +426,47 @@ const Sound = (() => {
         }
         break;
       }
+      // round 20: wild turkey: a tom's gobble, a fast rattling run of falling gurgles; a hen's yelps, "keow keow"; a poult's
+      // peeps
+      case 'turkey': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.16, f: 2400, f2: 2900, dur: 0.09, vol: vol * 0.35 }); break; }
+        if (b.sex === 'f') { for (let i = 0; i < 4; i++) T({ t: t + i * 0.32, f: 900, f2: 620, dur: 0.16, a: 0.01, type: 'sawtooth', bp: 1200, q: 1.6, vol: vol * 0.55 }); break; }
+        for (let i = 0; i < 11; i++) { const f0 = 760 - i * 22; T({ t: t + i * 0.065, f: f0 * 1.15, f2: f0 * 0.8, dur: 0.06, a: 0.005, type: 'sawtooth', bp: 1100, q: 2.2, vol: vol * (0.75 - i * 0.03) }); }
+        noise({ t, f: 900, q: 1.2, dur: 0.7, vol: vol * 0.15, pan });
+        break;
+      }
+      // round 20: ring-necked pheasant: a cock's harsh two-note crow, "kork-kok", then a whirr of his wings; a hen's soft
+      // clucks; a chick's peeps
+      case 'pheasant': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.15, f: 2800, f2: 3300, dur: 0.08, vol: vol * 0.35 }); break; }
+        if (b.sex === 'f') { for (let i = 0; i < 3; i++) T({ t: t + i * 0.25, f: 520, f2: 440, dur: 0.08, a: 0.005, type: 'triangle', lp: 1200, vol: vol * 0.5 }); break; }
+        for (const [t0, f0] of [[0, 1300], [0.24, 1250]]) { T({ t: t + t0, f: f0, f2: f0 * 0.8, dur: 0.17, a: 0.01, type: 'sawtooth', bp: 1500, q: 2.5, vol: vol * 0.8 }); noise({ t: t + t0, f: 1700, q: 1.5, dur: 0.15, vol: vol * 0.3, pan }); }
+        for (let i = 0; i < 10; i++) noise({ t: t + 0.5 + i * 0.04, f: 380, q: 0.7, dur: 0.035, vol: vol * 0.3, pan });
+        break;
+      }
+      // round 20: California quail: the loud three-note call, "chi-CA-go" (a chick's peeps)
+      case 'quail': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.13, f: 3200, f2: 3600, dur: 0.06, vol: vol * 0.3 }); break; }
+        T({ t, f: 1500, f2: 1750, dur: 0.1, a: 0.008, type: 'triangle', vol: vol * 0.5 });
+        T({ t: t + 0.14, f: 2200, f2: 2550, dur: 0.16, a: 0.01, type: 'triangle', vol: vol * 0.85 });
+        T({ t: t + 0.34, f: 1950, f2: 1400, dur: 0.18, a: 0.01, type: 'triangle', vol: vol * 0.6 });
+        break;
+      }
+      // round 20: rock pigeon: a soft rolling coo, "coo-crroo-coo" (a squab's thin squeaks)
+      case 'pigeon': {
+        if (k > 1) { for (let i = 0; i < 4; i++) T({ t: t + i * 0.18, f: 2000, f2: 2300, dur: 0.1, vol: vol * 0.3 }); break; }
+        T({ t, f: 420, f2: 480, dur: 0.25, a: 0.04, type: 'triangle', lp: 900, vib: 18, vibAmt: 25, vol: vol * 0.7 });
+        T({ t: t + 0.3, f: 500, f2: 380, dur: 0.55, a: 0.05, type: 'triangle', lp: 900, vib: 22, vibAmt: 30, vol: vol * 0.8 });
+        T({ t: t + 0.95, f: 400, f2: 340, dur: 0.3, a: 0.04, type: 'triangle', lp: 800, vib: 18, vibAmt: 20, vol: vol * 0.55 });
+        break;
+      }
+      // round 20: emu: a deep booming drum, a run of low thumps, then a grunt (a chick's whistles)
+      case 'emu': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.3, f: 2200, f2: 1800, dur: 0.18, vol: vol * 0.35 }); break; }
+        for (let i = 0; i < 7; i++) { const t0 = t + i * 0.22; T({ t: t0, f: 95, f2: 70, dur: 0.18, a: 0.02, type: 'sine', vol: vol * 1.2 }); T({ t: t0, f: 190, f2: 140, dur: 0.12, a: 0.01, type: 'triangle', lp: 400, vol: vol * 0.4 }); }
+        T({ t: t + 1.7, f: 140, f2: 110, dur: 0.3, a: 0.02, type: 'sawtooth', lp: 500, vol: vol * 0.5 });
+        break;
+      }
       // round 17: brown kiwi: a boy's shrill rising whistle, "ki-wi", over and over; a girl's lower, hoarse cry (a chick
       // peeps)
       case 'kiwi': {
@@ -548,6 +589,8 @@ const Sound = (() => {
       if (b.mode === 'swim' && (lastMode === 'ground' || lastMode === 'air' || lastMode === 'fly')) splash(size);
       // round 14: going under: a soft gulp of water (coming up again blows, Sound.blow)
       if (b.mode === 'dive' && lastMode === 'swim') noise({ f: 700, f2: 220, type: 'lowpass', dur: 0.35, vol: clamp(0.08 + size * 0.08, 0.08, 0.22) });
+      // round 20: SPECIES takeoff: a pigeon's wings clap as it takes off, a turkey's, pheasant's and quail's whirr
+      if (SPECIES[b.sp].takeoff && b.mode === 'fly' && (lastMode === 'ground' || lastMode === 'air')) takeoffSound(SPECIES[b.sp].takeoff, size);
       lastMode = b.mode;
     }
     if (b.mode === 'ground' && b.speed > 0.1 && !SPECIES[b.sp].hop) {
@@ -566,6 +609,12 @@ const Sound = (() => {
   function step(surface, vol) {
     if (surface === 'floor') { tone({ f: 180, f2: 120, dur: 0.05, vol: vol * 0.6 }); noise({ f: 1400, q: 2, dur: 0.03, vol: vol * 0.3 }); }
     else noise({ f: 1600 + Math.random() * 800, q: 0.9, dur: 0.06, vol: vol * 0.5 });
+  }
+  // round 20: a takeoff sound (SPECIES takeoff): 'clap', three sharp claps of the wings; 'whirr', a burst of quick beats
+  function takeoffSound(kind, size) {
+    const t = now(), v = clamp(0.1 + size * 0.15, 0.1, 0.3);
+    if (kind === 'clap') for (let i = 0; i < 3; i++) noise({ t: t + i * 0.085, f: 2400, q: 0.9, dur: 0.025, vol: v * (1.2 - i * 0.25) });
+    else for (let i = 0; i < 14; i++) noise({ t: t + i * 0.032, f: 260 + size * 100, q: 0.6, dur: 0.028, vol: v * (1 - i * 0.05) });
   }
   function splash(size) { noise({ f: 1800, f2: 400, type: 'lowpass', dur: 0.45, vol: clamp(0.15 + size * 0.2, 0.15, 0.45) }); }
 

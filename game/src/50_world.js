@@ -26,6 +26,10 @@ const World = (() => {
   const R7 = (list) => list.filter((o) => HASP(o.type));
   // round 7 animals, only when they are in the game
   const SP7 = (list) => list.filter((o) => typeof SPECIES !== 'undefined' && SPECIES[o.sp]);
+  // round 20: the farm, field and big birds' wild placements (turkeys, pheasants, quail, pigeons, emus). One switch, so a
+  // check build can leave them out: wild animals built at the start shift the idle pose of every rig after them.
+  const R20_FARM_WILD = true;
+  const SP20 = (list) => SP7(R20_FARM_WILD ? list : []);
   const BIG = { apartment: 1, office: 1, midrise: 1, storefront: 1 };   // city buildings: one draw each, always with shadows
   const dummy = new THREE.Object3D();
   // round 19: a touch device (a phone or tablet) gets less of the fine detail that is only seen close up
@@ -349,6 +353,8 @@ const World = (() => {
           ...SP7([{ sp: 'cardinal', n: 2, home: [22, -76], range: 24 }, { sp: 'cardinal', n: 3, kids: 1, home: [226, -26], range: 30 },
             { sp: 'cardinal', n: 2, home: [Plan.CITY.x + 45, Plan.CITY.z - 15], range: 26 }, { sp: 'bluejay', n: 3, home: [-30, -40], range: 30 },
             { sp: 'hummingbird', n: 3, home: [-20, -60], range: 22 }, { sp: 'hummingbird', n: 2, home: [226, -10], range: 24 }]),
+          // round 20: a flock of pigeons in the city park and one on the Maple Town green
+          ...SP20([{ sp: 'pigeon', n: 7, kids: 1, home: [Plan.CITY.x + 45, Plan.CITY.z - 15], range: 22 }, { sp: 'pigeon', n: 5, home: [226, -26], range: 20 }]),
           // round 11: cows in their pasture
           ...SP7([{ sp: 'cow', n: 3, kids: 1, pen: COWPEN }]),
           // round 16: peafowl roaming the paths of the City Zoo and Safari Park, as they do in real zoos, and by the farm
@@ -447,6 +453,8 @@ const World = (() => {
           // round 17: robins in the clearings, barn owls and ravens in the woods, kiwis on the forest floor
           ...SP7([{ sp: 'robin', n: 4, kids: 1, home: [0, 12], range: 35 }, { sp: 'barnowl', n: 2, home: [-35, 45], range: 40 },
             { sp: 'raven', n: 3, kids: 1, home: [45, -25], range: 45 }, { sp: 'kiwi', n: 4, kids: 1, home: [-45, 5], range: 30 }]),
+          // round 20: a flock of wild turkeys along the edge of the woods by the clearing
+          ...SP20([{ sp: 'turkey', n: 6, kids: 2, home: [-30, 30], range: 28 }]),
         ],
         ambient: [{ sp: 'squirrel', w: 3 }, { sp: 'deer', w: 2, kids: 1 }, { sp: 'fox', w: 2 }, { sp: 'owl', w: 2 }, { sp: 'bunny', w: 2 }, { sp: 'raccoon', w: 1 }, { sp: 'hedgehog', w: 1 }, { sp: 'moose', w: 1 }, { sp: 'otter', w: 1, water: true }],
         foods: { pinecone: 4, acorn: 2, berries: 3, worm: 3, grass: 1, smallfish: 2, fish: 2, mushroom: 4, bugs: 3, twigs: 3, seeds: 1, bamboo: 1 },
@@ -670,6 +678,8 @@ const World = (() => {
           ...SP7([{ sp: 'hummingbird', n: 6, kids: 1, home: [10, 30], range: 40 }, { sp: 'cardinal', n: 2, home: [GIANT[0], GIANT[1]], range: 28 }]),
           // round 17: robins running about on the grass, a pair of barn owls by the big tree
           ...SP7([{ sp: 'robin', n: 4, kids: 1, home: [-10, 20], range: 40 }, { sp: 'barnowl', n: 2, home: [GIANT[0], GIANT[1]], range: 30 }]),
+          // round 20: ring-necked pheasants in the long grass and a covey of California quail that runs about together
+          ...SP20([{ sp: 'pheasant', n: 4, kids: 1, home: [-45, 40], range: 35 }, { sp: 'quail', n: 8, kids: 2, home: [35, -25], range: 14 }]),
         ],
         ambient: [{ sp: 'bunny', w: 3, kids: 2 }, { sp: 'deer', w: 2, kids: 1 }, { sp: 'fox', w: 1 }, { sp: 'goat', w: 1 }, { sp: 'hedgehog', w: 1 }, { sp: 'squirrel', w: 1 }, { sp: 'swan', w: 1, water: true }, { sp: 'duck', w: 1, water: true, kids: 3 }],
         foods: { grass: 4, berries: 3, apple: 2, acorn: 2, worm: 2, smallfish: 2, pumpkin: AUTUMN ? 1 : 0, seeds: 3, bugs: 3, corn: 2, watermelon: 2, lettuce: 1, hay: 2, twigs: 1, nectar: 3 },
@@ -930,6 +940,9 @@ const World = (() => {
           // round 17: western diamondback rattlesnakes in the desert of dunes (one with her baby) and on the near kopje's
           // rocks
           ...SP7([{ sp: 'rattlesnake', n: 2, kids: 1, home: [-165, 0], range: 35 }, { sp: 'rattlesnake', n: 2, home: [KOPJES[0][0] + 6, KOPJES[0][1] - 4], range: 16 }]),
+          // round 20: a small outback group of emus at the western desert edge, among the last berry bushes (round 20's
+          // budgies and cockatoos live near them)
+          ...SP20([{ sp: 'emu', n: 4, kids: 2, home: [-125, 30], range: 30 }]),
         ],
         ambient: [{ sp: 'giraffe', w: 2 }, { sp: 'rhino', w: 1 }, ...SP7([{ sp: 'lion', w: 1, kids: 1 }, { sp: 'cheetah', w: 1 }, { sp: 'zebra', w: 2, kids: 1 }, { sp: 'ostrich', w: 1, kids: 1 }])],
         foods: { grass: 4, seeds: 3, bugs: 3, meat: 2, twigs: 2, berries: 1, watermelon: 1, dates: 1, hay: 1 },
