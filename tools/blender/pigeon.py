@@ -56,7 +56,15 @@ def beak(P):
     return smin(d, cere, 0.0006)
 
 
-C.head, C.neck, C.beak = head, neck, beak
+_trunk0 = C.trunk
+
+
+def trunk(P):
+    """the chickadee's body a little slimmer (so the folded wing shows on its side)"""
+    return _trunk0(P * V(1 / 0.92, 1, 1)) * 0.92
+
+
+C.head, C.neck, C.beak, C.trunk = head, neck, beak, trunk
 
 
 # ---------- plumage (chickadee units) ----------
@@ -71,8 +79,8 @@ def _size(P, N, R):
 
 C._size = _size
 K = {
-    'gray': hexc(0x7C828E), 'pale': hexc(0x9AA0AC), 'slate': hexc(0x4E5460), 'dark': hexc(0x3E4250), 'green': hexc(0x2E6A4E),
-    'greenHi': hexc(0x4A8A62), 'purple': hexc(0x6A3A78), 'rump': hexc(0xB8BCC4), 'bill': hexc(0x2A2628), 'cere': hexc(0xE8E6E0),
+    'gray': hexc(0x6C727E), 'pale': hexc(0x8A909C), 'slate': hexc(0x464C58), 'dark': hexc(0x383C48), 'green': hexc(0x2E5A4A),
+    'greenHi': hexc(0x3E7258), 'purple': hexc(0x553C68), 'rump': hexc(0xB8BCC4), 'bill': hexc(0x2A2628), 'cere': hexc(0xE8E6E0),
     'leg': hexc(0xC86A6C), 'legDk': hexc(0xA04E52), 'claw': hexc(0x2A2424), 'lid': hexc(0xB8605A),
 }
 
@@ -104,7 +112,7 @@ def paint(P, N, c):
     sheen = sstep(0.35, 0.75, fbm(Pm * 500, 2, 41))
     ncol = mix(np.tile(K['green'], (n, 1)), K['greenHi'], sheen * 0.5)
     ncol = mix(ncol, K['purple'], sstep(0.062, 0.056, y) * 0.8 + sheen * 0.15)
-    col = mix(col, ncol, band)
+    col = mix(col, mix(np.tile(K['slate'], (n, 1)), ncol, np.full(n, 0.5, F)), band)
     col = mix(col, K['slate'], head)
     bl = R['bill']
     cere = sstep(0.0026, 0.0018, np.linalg.norm((Pm - CERE) * V(1.0, 1.2, 0.55), axis=1))
@@ -217,3 +225,17 @@ def _baby_cells():
 
 C.FEATHER_ATLAS = dict(C.FEATHER_ATLAS, cells=_cells, baby=_baby_cells)
 refit.api(globals(), C, KS, DROP)
+FIX_D = 0.0016   # (game meters)
+
+def lowpoly_fix(bm, hi):
+    """round 20 (as the ostrich's): any game-mesh vertex that strayed from the sculpt (the decimation pulled the thin wing
+    arm's tip out past it, where no part claims it and it took the head's weights) goes back onto the sculpt"""
+    from scipy.spatial import cKDTree
+    hv = np.asarray(hi['v'], np.float64)
+    co = np.array([list(v.co) for v in bm.verts], np.float64)
+    dist, ix = cKDTree(hv).query(co)
+    far = np.where(dist > FIX_D)[0]
+    bm.verts.ensure_lookup_table()
+    for k in far:
+        bm.verts[k].co = hv[ix[k]].tolist()
+    print(f'lowpoly_fix: {len(far)} vertices put back on the sculpt')

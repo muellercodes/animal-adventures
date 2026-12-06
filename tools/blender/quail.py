@@ -250,7 +250,7 @@ def detail(P, N, c):
     return h + C._leg_h(P, c, R)
 
 
-KB = {'buff': hexc(0xC4A47A), 'pale': hexc(0xDCC8A4), 'dark': hexc(0x4A3828), 'bill': hexc(0x6A5A4A), 'leg': hexc(0xB0A090), 'claw': hexc(0x8A7A6A)}
+KB = {'buff': hexc(0xA88A60), 'pale': hexc(0xC8B08A), 'dark': hexc(0x34261A), 'bill': hexc(0x6A5A4A), 'leg': hexc(0xB0A090), 'claw': hexc(0x8A7A6A)}
 
 
 def paint_baby(P, N, c):
@@ -330,3 +330,17 @@ def _baby_cells():
 
 C.FEATHER_ATLAS = dict(C.FEATHER_ATLAS, cells=_cells, baby=_baby_cells)
 refit.api(globals(), C, KS, DROP, YA, YB)
+FIX_D = 0.0016   # (game meters)
+
+def lowpoly_fix(bm, hi):
+    """round 20 (as the ostrich's): any game-mesh vertex that strayed from the sculpt (the decimation pulled the thin wing
+    arm's tip out past it, where no part claims it and it took the head's weights) goes back onto the sculpt"""
+    from scipy.spatial import cKDTree
+    hv = np.asarray(hi['v'], np.float64)
+    co = np.array([list(v.co) for v in bm.verts], np.float64)
+    dist, ix = cKDTree(hv).query(co)
+    far = np.where(dist > FIX_D)[0]
+    bm.verts.ensure_lookup_table()
+    for k in far:
+        bm.verts[k].co = hv[ix[k]].tolist()
+    print(f'lowpoly_fix: {len(far)} vertices put back on the sculpt')

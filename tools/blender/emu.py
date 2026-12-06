@@ -29,23 +29,23 @@ C.TOES = [dict(a=-26, len=0.125, r=0.023, r1=0.016, claw=0.03, clawR=0.011, claw
 TRUNK = [
     (-0.66, 1.36, 1.3, 1.2, 0.04, 2.0, 2.0),
     (-0.58, 1.47, 1.26, 1.0, 0.16, 2.0, 2.4),
-    (-0.44, 1.53, 1.22, 0.88, 0.25, 2.1, 3.0),
-    (-0.26, 1.545, 1.2, 0.83, 0.29, 2.2, 3.4),
-    (-0.06, 1.525, 1.2, 0.83, 0.3, 2.3, 3.4),
-    (0.12, 1.47, 1.22, 0.86, 0.27, 2.2, 3.0),
+    (-0.44, 1.53, 1.22, 0.86, 0.27, 2.1, 3.4),
+    (-0.26, 1.545, 1.2, 0.74, 0.31, 2.2, 4.4),
+    (-0.06, 1.525, 1.2, 0.74, 0.32, 2.3, 4.4),
+    (0.12, 1.47, 1.22, 0.84, 0.29, 2.2, 3.4),
     (0.26, 1.41, 1.25, 0.96, 0.2, 2.1, 2.4),
     (0.36, 1.36, 1.27, 1.1, 0.11, 2.0, 2.0),
     (0.41, 1.32, 1.28, 1.22, 0.03, 2.0, 2.0),
 ]
 NECK_KEYS = [
-    (1.2, 0.28, 0.13, 0.13, 0.125, 2.0, 2.0),
-    (1.32, 0.35, 0.088, 0.088, 0.084, 2.0, 2.0),
-    (1.47, 0.39, 0.066, 0.066, 0.062, 2.0, 2.0),
-    (1.66, 0.405, 0.054, 0.054, 0.051, 2.0, 2.0),
-    (1.9, 0.418, 0.047, 0.047, 0.045, 2.0, 2.0),
-    (2.1, 0.428, 0.043, 0.043, 0.042, 2.0, 2.0),
-    (2.24, 0.432, 0.042, 0.042, 0.041, 2.0, 2.0),
-    (2.29, 0.44, 0.039, 0.039, 0.039, 2.0, 2.0),
+    (1.2, 0.28, 0.15, 0.15, 0.145, 2.0, 2.0),
+    (1.32, 0.35, 0.11, 0.11, 0.105, 2.0, 2.0),
+    (1.47, 0.39, 0.085, 0.085, 0.08, 2.0, 2.0),
+    (1.66, 0.405, 0.085, 0.085, 0.08, 2.0, 2.0),
+    (1.9, 0.418, 0.074, 0.074, 0.07, 2.0, 2.0),
+    (2.1, 0.428, 0.064, 0.064, 0.06, 2.0, 2.0),
+    (2.24, 0.432, 0.052, 0.052, 0.05, 2.0, 2.0),
+    (2.29, 0.44, 0.042, 0.042, 0.041, 2.0, 2.0),
 ]
 BILL = [
     (0.5, 2.286, 2.267, 2.246, 0.029, 2.4, 2.2),
@@ -67,10 +67,10 @@ def trunk(P):
     y = Q[:, 1]
     d = loft(Q, TRUNK)
     hang = sstep(1.3, 1.0, y)
-    d = d - (0.016 * (_strands(Q) - 0.5) + 0.006 * (fbm(Q * 30, 2, 92) - 0.5)) * (0.35 + 0.65 * hang)
+    d = d - (0.04 * (_strands(Q) - 0.5) + 0.006 * (fbm(Q * 30, 2, 92) - 0.5)) * (0.3 + 0.7 * hang)
     # the ragged lower edge: tufts hang down further here and there
     Qh = Q * V(1, 0, 1)
-    hem = 0.81 + 0.08 * sstep(0.35, 0.75, fbm(Qh * 9, 2, 93)) + 0.03 * sstep(0.4, 0.8, vnoise(Qh * 40, 94))
+    hem = 0.72 + 0.12 * sstep(0.35, 0.75, fbm(Qh * 9, 2, 93)) + 0.06 * sstep(0.4, 0.8, vnoise(Qh * 30, 94))
     d = smax(d, hem - y, 0.015)
     # the parting along the back: a shallow groove where the feathers fall to each side
     return d + 0.008 * sstep(0.03, 0.0, np.abs(Q[:, 0])) * sstep(1.38, 1.46, y)
@@ -81,7 +81,7 @@ def neck(P):
     y = Q[:, 1]
     d = sweep(Q, NECK_KEYS, n=120)
     # sparse dark feathers, shaggy low on the neck, thinning out up it
-    return d - 0.009 * (_strands(Q, 24, 95) - 0.5) * sstep(2.0, 1.4, y)
+    return d - 0.014 * (_strands(Q, 24, 95) - 0.5) * sstep(2.2, 1.9, y)
 
 
 def head(P):
@@ -125,6 +125,7 @@ def uv_weight(P):
 
 
 UV_AVERAGE = True
+lowpoly_fix = C.lowpoly_fix   # (the ostrich's: game-mesh vertices that strayed from the sculpt go back onto it)
 
 
 # ---------- skinning ----------
@@ -179,14 +180,14 @@ def _size(P, N, R):
 def _fshape(P):
     """hair-like feathers: long, narrow and pointed"""
     n = len(P)
-    return np.full(n, 0.45, F), np.full(n, 0.15, F), np.full(n, 2.2, F)
+    return np.full(n, 0.35, F), np.full(n, 0.12, F), np.full(n, 2.8, F)
 
 
 C._flow, C._size, C._fshape = _flow, _size, _fshape
 K = {
-    'base': hexc(0x8C7C66), 'mid': hexc(0x6A5A46), 'tip': hexc(0x2A2018), 'tipHi': hexc(0x3E3226), 'blue': hexc(0x7E92A8),
-    'blueDk': hexc(0x5E7088), 'head': hexc(0x2E2822), 'bill': hexc(0x2E2A28), 'billHi': hexc(0x4A4440), 'leg': hexc(0x6A625A),
-    'legDk': hexc(0x4A443E), 'claw': hexc(0x2A2420), 'lid': hexc(0x3A3A40),
+    'base': hexc(0x968670), 'mid': hexc(0x6A5A46), 'tip': hexc(0x2A2018), 'tipHi': hexc(0x3E3226), 'blue': hexc(0x5A6E8A),
+    'blueDk': hexc(0x44566E), 'head': hexc(0x26201A), 'bill': hexc(0x2A2624), 'billHi': hexc(0x3E3834), 'leg': hexc(0x46403A),
+    'legDk': hexc(0x2A2622), 'claw': hexc(0x2A2420), 'lid': hexc(0x3A3A40),
 }
 
 
@@ -194,7 +195,7 @@ def _bare(Pm, R):
     """the bare blue skin: the throat and the upper neck's sides, the face round the eye"""
     y, z = Pm[:, 1], Pm[:, 2]
     nz = 0.03 * (fbm(Pm * 30, 2, 97) - 0.5)
-    nk = np.clip(R['neck'], 0, 1) * sstep(1.62, 1.82, y + nz)
+    nk = np.clip(R['neck'], 0, 1) * sstep(1.98, 2.12, y + nz) * sstep(0.4, 0.7, fbm(Pm * V(40, 10, 40), 2, 100))
     face = np.clip(R['head'] + R['lids'], 0, 1) * sstep(2.31, 2.29, y + nz * 0.3) * sstep(0.44, 0.47, z)
     return np.clip(nk + face, 0, 1)
 
@@ -212,10 +213,12 @@ def paint(P, N, c):
     col = mix(col, K['base'], sstep(0.35, 0.8, along) * cov * 0.8)
     col = mix(col, K['tipHi'], sstep(0.6, 0.9, fid) * 0.4)
     col = mix(col, col * 0.7, sstep(0.0, 0.3, fid) * 0.4)
-    col *= (0.92 + 0.16 * n1)[:, None]
+    # long locks: darker and lighter streaks that run down the coat
+    lk = _strands(Pm, 15.0, 91)
+    col *= ((0.92 + 0.16 * n1) * (0.75 + 0.5 * lk))[:, None]
     # the neck darker (sparse dark feathers over blue skin), the head dark
     nk = np.clip(R['neck'], 0, 1)
-    ncol = mix(np.tile(K['tip'], (n, 1)), K['blueDk'], sstep(0.4, 0.75, fbm(Pm * V(60, 14, 60), 2, 98)) * sstep(1.4, 1.8, y) * 0.8)
+    ncol = mix(np.tile(K['tip'], (n, 1)), K['mid'], sstep(0.45, 0.8, fbm(Pm * V(70, 12, 70), 2, 98)) * 0.6)
     col = mix(col, ncol, nk * sstep(1.25, 1.35, y))
     hd = np.clip(R['head'] + R['lids'], 0, 1)
     col = mix(col, K['head'], hd)
@@ -247,7 +250,7 @@ def detail(P, N, c):
     return h + C._leg_h(P, c, R)
 
 
-KB = {'cream': hexc(0xE2D4B6), 'pale': hexc(0xEEE4CC), 'dark': hexc(0x4A3A2A), 'leg': hexc(0xA49888), 'bill': hexc(0x7A6E62)}
+KB = {'cream': hexc(0xD6C6A2), 'pale': hexc(0xE4D8BC), 'dark': hexc(0x34261A), 'leg': hexc(0xA49888), 'bill': hexc(0x7A6E62)}
 
 
 def paint_baby(P, N, c):
@@ -258,7 +261,7 @@ def paint_baby(P, N, c):
     col = mix(np.tile(KB['cream'], (n, 1)), KB['pale'], sstep(-0.2, -0.8, Nm[:, 1]) * 0.6)
     # dark brown stripes along the body and down the neck (lengthwise), spots on the head
     ang = np.arctan2(x, y - 1.15)
-    st = sstep(0.5, 0.8, np.cos(ang * 9.0 + 0.6 * fbm(Pm * 5, 2, 81)) * 0.5 + 0.5) * np.clip(R['trunk'], 0, 1)
+    st = sstep(0.45, 0.75, np.cos(ang * 15.0 + 0.6 * fbm(Pm * 5, 2, 81)) * 0.5 + 0.5) * np.clip(R['trunk'], 0, 1)
     st = st + sstep(0.5, 0.8, np.cos(np.arctan2(x, z - 0.38) * 6.0) * 0.5 + 0.5) * np.clip(R['neck'], 0, 1)
     col = mix(col, KB['dark'], np.clip(st, 0, 1) * 0.85)
     sp = sstep(0.5, 0.75, fbm(Pm * 70, 2, 82)) * np.clip(R['head'], 0, 1)

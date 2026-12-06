@@ -14366,14 +14366,15 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const HEN = (md) => !!md && md.look === 'hen';
     const K = { bronze: hex(0x3E3022), bronzeHi: hex(0x5E4A2E), black: hex(0x16120E), chest: hex(0x6E4424), buff: hex(0xC8A070), white: hex(0xE6E2D8), red: hex(0xB8262A), blue: hex(0x8EAACC), leg: hex(0xA8807A) };
     henBird(s0, { amp: 58, rate: 6 }, { muzzle: 0.5 });
-    moveBones(s0, { neck2: [0, 0.36, 0.112], head: [0, 0.425, 0.128], comb: [0, 0.437, 0.146] });
+    // (the comb bone, under the snood and the wattle, sits inside the bill's base: for a poult they shrink away into it)
+    moveBones(s0, { neck2: [0, 0.36, 0.112], head: [0, 0.425, 0.128], comb: [0, 0.43, 0.15] });
     // the tail: 25 rays (bones on the hips: trainC and tr1L..tr12L with their R twins), each with one tail feather and
     // one covert over it; at rest a closed tail sloping down behind (the outer feathers a little lower), displayed a
     // half circle standing up behind him (hen units, before the leg drop)
     const TR = { y: 0.3, z: -0.14, n: 12, spread: 1.6, fan: 7.4, slope: -24, roof: 0.35 };
     const trSlope = (i) => TR.slope - TR.roof * Math.abs(i);
     const trName = (i) => (i ? 'tr' + Math.abs(i) + (i > 0 ? 'L' : 'R') : 'trainC');
-    s0.bones.push(['trainC', 'hips', 0, TR.y, TR.z], ['beard', 'hips', 0, 0.272, 0.136]);
+    s0.bones.push(['trainC', 'hips', 0, TR.y, TR.z], ['beard', 'hips', 0, 0.272, 0.142]);
     for (let i = 1; i <= TR.n; i++) s0.bones.push(['tr' + i + 'L', 'hips', 0.002 * i, TR.y, TR.z, 1]);
     const fan = () => {
       const out = [];
@@ -14387,8 +14388,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       return out;
     };
     // the beard: a tuft of coarse black bristles hanging from the breast
-    const beard = [0, 1, 2, 3, 4, 5, 6].map((j) => ({ bone: 'beard', base: [(j - 3) * 0.0011, 0.272 - Math.abs(j - 3) * 0.0006, 0.136], yaw: -90 * DEG + (j - 3) * 0.06, pitch: (-74 + Math.abs(j - 3) * 2) * DEG,
-      roll: (j % 2 ? 90 : 0) * DEG, len: 0.085 - Math.abs(j - 3) * 0.007, wid: 0.008, curl: 0.0, cell: fcell(7) }));
+    const beard = [0, 1, 2, 3, 4, 5, 6].map((j) => ({ bone: 'beard', base: [(j - 3) * 0.0011, 0.272 - Math.abs(j - 3) * 0.0006, 0.142], yaw: -90 * DEG + (j - 3) * 0.06, pitch: (-66 + Math.abs(j - 3) * 2) * DEG,
+      roll: (j % 2 ? 90 : 0) * DEG, len: 0.095 - Math.abs(j - 3) * 0.007, wid: 0.009, curl: 0.0, cell: fcell(7) }));
     s0.feathers = (rest, md) => ({
       tex: [256, 128], rough: 0.68,
       list: [...henWing(!!md).feathers, ...fan(), ...(HEN(md) ? [] : beard)],
@@ -14435,14 +14436,18 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     s0.extend = (R, A) => {
       if (A.mid === 'turkeyf') return null;
       const B = R.bones, hips = B.hips, tail = B.tail, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
-      const rays = [];
+      const rays = [], frame = (d, n) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
       for (let i = -TR.n; i <= TR.n; i++) {
         const b = B[trName(i)];
         if (!b) continue;
         const a = i * TR.spread * DEG, th = trSlope(i) * DEG, ph = i * TR.fan * DEG;
+        // (each feather's own frame turns too: its upper side at rest faces forward in the fan, so every feather is
+        // seen flat from in front, overlapping its neighbours)
         const rest = new THREE.Vector3(Math.sin(a) * Math.cos(th), Math.sin(th), -Math.cos(a) * Math.cos(th));
+        const rn = new THREE.Vector3(-Math.sin(a) * Math.sin(th), Math.cos(th), Math.cos(a) * Math.sin(th));
         const disp = new THREE.Vector3(Math.sin(ph), Math.cos(ph), -0.08).normalize();
-        rays.push({ b, q: new THREE.Quaternion().setFromUnitVectors(rest, disp), disp });
+        const dn = new THREE.Vector3(0, 0, 1).addScaledVector(disp, -disp.z).normalize();
+        rays.push({ b, q: frame(disp, dn).multiply(frame(rest, rn).invert()), disp });
       }
       let f = 0, hold = 0, idleT = 0, nextT = 8 + Math.random() * 20;
       const strut = (v) => {
@@ -14493,7 +14498,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       list: [
         ...henWing(!!md).feathers,
         // the long, pointed, graduated tail (the middle pair longest), carried a little raised, short coverts over it
-        ...tailFan('tail', [0, 0.302, -0.132], 12, HEN(md) ? 0.3 : 0.52, 0.03, 9, 6, 4, { dx: 0.012, dy: 0.004, dz: 0.004, roll: 12, taper: 0.72, curl: 0.02, tip: 0.6 }),
+        ...tailFan('tail', [0, 0.302, -0.132], 12, HEN(md) ? 0.3 : 0.52, 0.03, 9, 6, 4, { dx: 0.012, dy: 0.004, dz: 0.004, roll: 55, taper: 0.72, curl: 0.02, tip: 0.6 }),
         ...tailFan('tail', [0, 0.31, -0.115], 7, 0.08, 0.04, 22, 14, 6, { dx: 0.016, taper: 0.15, curl: 0.06 }),
         ...tufts(md),
       ],
@@ -14547,7 +14552,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     moveBones(s0, { neck2: [0, 0.325, 0.11], head: [0, 0.365, 0.122], comb: [0, 0.39, 0.135] });
     // the plume: a stack of black feathers from the forehead, rising and curling forward into a teardrop
     const plume = (md) => [0, 1, 2, 3, 4, 5].map((j) => ({ bone: 'comb', base: [(j % 2 ? 1 : -1) * 0.0007, 0.39 - j * 0.0009, 0.134 - j * 0.0012], yaw: -90 * DEG, pitch: (80 - j * 3) * DEG, roll: 90 * DEG,
-      len: (HEN(md) ? 0.045 : 0.075) - j * 0.003, wid: 0.017, curl: 0.45, cell: fcell(6) }));
+      len: (HEN(md) ? 0.034 : 0.075) - j * 0.003, wid: 0.02, curl: 0.8, cell: fcell(6) }));
     s0.feathers = (rest, md) => ({
       tex: [256, 128], rough: 0.8,
       list: [
@@ -14605,7 +14610,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       billCol: 0x2A2626, babyBillCol: 0x8A7A6A, legCol: 0xC8706E, claw: 0x2A2424, babyLeg: 0xB08A84,
       gape: [0.0016, 0.0712, 0.0458], mouth: [0, 0.0704, 0.0523],
       eye: { p: [0.0079 * 2.5, (0.0757 - 0.005) * 2.5, 0.0452 * 2.5], r: 0.0019 * 2.5, iris: 0xD8501E, irisR: 0.82, pupilR: 0.38, rim: 0x5A2A10, babyIris: 0x2A2020 },
-      wing: { s: 0.27, prim: 1.15, wid: 1.15, tip: 0.3, flap: { amp: 72, rate: 7, upFold: 0.4, twist: 10, glide: 5 } },
+      // (the folded wing a little farther out and turned more upright on the side, so its two black bars show)
+      wing: { s: 0.27, prim: 1.15, wid: 1.15, tip: 0.3, flap: { amp: 72, rate: 7, upFold: 0.4, twist: 10, glide: 5 }, folded: { roll: -62 }, foldedPos: [0.0048, 0.0008, -0.002] },
       tail: (md, P3, k) => tailFan('tail', P3([0, 0.05, -0.036]), md ? 12 : 8, 0.05 * k, 0.017 * k, 15, -4, 5, { dx: 0.009 * k, dy: 0.002 * k, dz: 0.002 * k, roll: 16, taper: 0.04, curl: 0.03, tip: md ? undefined : 0.9 }),
       down: [0xC8B870, 0xA49C90],
       paint(q, C) {

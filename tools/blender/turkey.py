@@ -26,7 +26,7 @@ C = refit.load('chicken', ID + '_base')
 # ---------- shape (hen units, before the leg drop) ----------
 C.BOUNDS = (V(-0.32, -0.001, -0.205), V(0.32, 0.462, 0.18))
 C.PATCHES = [(V(0.0, 0.39, 0.11), V(0.026, 0.46, 0.172), 0.0005), (V(0.0, -0.001, -0.045), V(0.1, 0.016, 0.085), 0.0006)]
-C.NECK2, C.HEAD, C.COMB = V(0, 0.36, 0.112), V(0, 0.425, 0.128), V(0, 0.437, 0.146)
+C.NECK2, C.HEAD, C.COMB = V(0, 0.36, 0.112), V(0, 0.425, 0.128), V(0, 0.43, 0.15)
 C.EYE_C = V(0.0108, 0.4345, 0.1365)
 C.EYE_R = 0.0034
 C.EYE_DIR = nrm([0.94, 0.1, 0.32])
@@ -218,7 +218,7 @@ C._size, C._fshape = _size, _fshape
 
 K = {
     'bronze': hexc(0x3A2C1E), 'bronzeHi': hexc(0x4E3E28), 'green': hexc(0x2E3424), 'copper': hexc(0x7A4A24), 'black': hexc(0x120E0C),
-    'chest': hexc(0x6A3E1E), 'buff': hexc(0xB89060), 'blue': hexc(0x8EA8C8), 'blueHi': hexc(0xB4C8DC), 'crown': hexc(0xD8DCE0),
+    'chest': hexc(0x6A3E1E), 'buff': hexc(0xB89060), 'blue': hexc(0x5E80AE), 'blueHi': hexc(0x8AA6C8), 'crown': hexc(0xD8DCE0),
     'red': hexc(0xB02024), 'redDk': hexc(0x861418), 'skin': hexc(0xB8686A), 'bill': hexc(0xC0B4A0), 'billDk': hexc(0x8A7E70),
     'leg': hexc(0xB08880), 'legDk': hexc(0x8A6862), 'claw': hexc(0x4A3E34), 'lid': hexc(0x7A8CA8),
 }
@@ -307,7 +307,7 @@ def detail(P, N, c):
     return h + C._leg_h(P, c, R) * 1.2
 
 
-KB = {'buff': hexc(0xC2A272), 'pale': hexc(0xDCC8A0), 'brown': hexc(0x7A5A36), 'dark': hexc(0x3A2A1A), 'bill': hexc(0xC8A890), 'leg': hexc(0xD0B0A0), 'claw': hexc(0xB09A88)}
+KB = {'buff': hexc(0xA88458), 'pale': hexc(0xCCB48A), 'brown': hexc(0x6A4A2A), 'dark': hexc(0x2E2014), 'bill': hexc(0xC8A890), 'leg': hexc(0xD0B0A0), 'claw': hexc(0xB09A88)}
 
 
 def paint_baby(P, N, c):
@@ -319,9 +319,9 @@ def paint_baby(P, N, c):
     col = mix(col, KB['brown'], sstep(0.3, 0.85, Nm[:, 1]) * 0.6 * (1 - np.clip(R['head'], 0, 1)) + np.clip(R['arm'], 0, 1) * 0.4)
     # dark marks on the head: a stripe over the crown and a spot behind the eye
     hd = np.clip(R['head'] + R['lids'], 0, 1)
-    crown = sstep(0.004, 0.002, x) * sstep(0.438, 0.442, y)
-    spot = sstep(0.0045, 0.003, np.linalg.norm(Pm - (C.EYE_C + V(0.001, 0.0, -0.008)), axis=1))
-    col = mix(col, KB['dark'], np.clip(crown + spot, 0, 1) * hd * 0.85)
+    crown = sstep(0.005, 0.003, x) * sstep(0.436, 0.44, y)
+    spot = sstep(0.0055, 0.0035, np.linalg.norm(Pm - (C.EYE_C + V(0.001, 0.0, -0.008)), axis=1))
+    col = mix(col, KB['dark'], np.clip(crown + spot, 0, 1) * hd * 0.95)
     col *= (0.76 + 0.36 * dn + 0.08 * tip)[:, None]
     col = mix(col, KB['bill'], R['bill'])
     lg = np.clip(R['tarsus'] + R['toes'], 0, 1)
@@ -410,3 +410,17 @@ def _baby_cells():
 
 C.FEATHER_ATLAS = dict(C.FEATHER_ATLAS, cells=_cells, baby=_baby_cells)
 refit.api(globals(), C, KS, DROP, YA, YB)
+FIX_D = 0.006   # (game meters)
+
+def lowpoly_fix(bm, hi):
+    """round 20 (as the ostrich's): any game-mesh vertex that strayed from the sculpt (the decimation pulled the thin wing
+    arm's tip out past it, where no part claims it and it took the head's weights) goes back onto the sculpt"""
+    from scipy.spatial import cKDTree
+    hv = np.asarray(hi['v'], np.float64)
+    co = np.array([list(v.co) for v in bm.verts], np.float64)
+    dist, ix = cKDTree(hv).query(co)
+    far = np.where(dist > FIX_D)[0]
+    bm.verts.ensure_lookup_table()
+    for k in far:
+        bm.verts[k].co = hv[ix[k]].tolist()
+    print(f'lowpoly_fix: {len(far)} vertices put back on the sculpt')

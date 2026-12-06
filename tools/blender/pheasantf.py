@@ -10,7 +10,7 @@ BASE = 'pheasant'
 ID = 'pheasantf'
 # (no baby_paint(): her chicks use the cock's baby maps)
 
-KF = {'buff': hexc(0xB89A6E), 'pale': hexc(0xD4BC94), 'brown': hexc(0x5A4028), 'dark': hexc(0x2E2014), 'skin': hexc(0xB88078)}
+KF = {'buff': hexc(0x8C6E46), 'pale': hexc(0xA88A60), 'brown': hexc(0x4A3220), 'dark': hexc(0x22160C), 'skin': hexc(0xA87068)}
 
 
 def paint_f(P, N, c):
@@ -61,7 +61,7 @@ C.stats = lambda P, N, c, col: {'lidCol': 0x6A5038}
 
 def _cells_f():
     F_ = B.FeatherCell
-    brn, buff, pale, dk = hexc(0x6A5038), hexc(0xB89A6E), hexc(0xD4BC94), hexc(0x2E2014)
+    brn, buff, pale, dk = hexc(0x5A4028), hexc(0x8C6E46), hexc(0xA88A60), hexc(0x22160C)
 
     def barred(dark, light, nb, k=0.6):
         def fn(s, t, side):

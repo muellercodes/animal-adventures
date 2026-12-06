@@ -1,0 +1,71 @@
+{
+ "v": 2,
+ "id": "quailf",
+ "base": "quail",
+ "maps": {
+  "color": "quailf-color.webp",
+  "feather": "quailf-feather.webp",
+  "featherNormal": "quailf-feathernrm.webp"
+ },
+ "srgb": [
+  "feather"
+ ],
+ "eye": {
+  "p": [
+   0.0079,
+   0.16575,
+   0.06925
+  ],
+  "r": 0.003,
+  "dir": [
+   0.9244,
+   0.1206,
+   0.3617
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 2759184,
+  "irisR": 0.9,
+  "pupilR": 0.5,
+  "rim": 1313800,
+  "babyIris": 1971214,
+  "lidCol": 2762274,
+  "babyLidCol": 10125408
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.45
+  ],
+  "babyAt": 0.75,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.1593,
+  0.0845
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 7234128,
+ "look": "hen"
+}

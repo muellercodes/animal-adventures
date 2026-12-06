@@ -1,0 +1,71 @@
+{
+ "v": 2,
+ "id": "pheasantf",
+ "base": "pheasant",
+ "maps": {
+  "color": "pheasantf-color.webp",
+  "feather": "pheasantf-feather.webp",
+  "featherNormal": "pheasantf-feathernrm.webp"
+ },
+ "srgb": [
+  "feather"
+ ],
+ "eye": {
+  "p": [
+   0.01178,
+   0.39852,
+   0.1349
+  ],
+  "r": 0.00418,
+  "dir": [
+   0.9324,
+   0.1203,
+   0.3409
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 12619818,
+  "irisR": 0.8,
+  "pupilR": 0.45,
+  "rim": 5913104,
+  "babyIris": 1971214,
+  "lidCol": 6967352,
+  "babyLidCol": 12098152
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.45
+  ],
+  "babyAt": 0.75,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.3769,
+  0.1705
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.12,
+  0.09,
+  0.06
+ ],
+ "flat": 10519648,
+ "look": "hen"
+}

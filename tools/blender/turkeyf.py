@@ -11,8 +11,8 @@ ID = 'turkeyf'
 # (no baby_paint(): her poults use the tom's baby maps)
 
 KF = {
-    'brown': hexc(0x5E4630), 'brownDk': hexc(0x3E2E20), 'edge': hexc(0xB09470), 'black': hexc(0x241A12), 'blue': hexc(0x8C9AAE),
-    'gray': hexc(0x7A7068), 'skin': hexc(0xA88488), 'leg': hexc(0xA88A80), 'legDk': hexc(0x86685E),
+    'brown': hexc(0x5E4630), 'brownDk': hexc(0x3E2E20), 'edge': hexc(0xB09470), 'black': hexc(0x241A12), 'blue': hexc(0x66788E),
+    'gray': hexc(0x5E5650), 'skin': hexc(0xA88488), 'leg': hexc(0xA88A80), 'legDk': hexc(0x86685E),
 }
 
 

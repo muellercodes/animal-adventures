@@ -9,7 +9,7 @@ BASE = 'quail'
 ID = 'quailf'
 # (no baby_paint(): her chicks use the male's baby maps)
 
-KF = {'face': hexc(0x7A6E60), 'breast': hexc(0x6E665C), 'belly': hexc(0xD8C8A4), 'scale': hexc(0x4A3A2A), 'crown': hexc(0x6A5038)}
+KF = {'face': hexc(0x5A5046), 'breast': hexc(0x5A5650), 'belly': hexc(0xB8A884), 'scale': hexc(0x3A2C20), 'crown': hexc(0x5A4430), 'olive': hexc(0x584E3C)}
 
 
 def paint_f(P, N, c):
@@ -20,7 +20,7 @@ def paint_f(P, N, c):
     cfa = np.maximum(pl['c'], 1e-4)
     e, cov, fid = pl['e'], pl['cov'], pl['id']
     rel = np.abs(pl['b']) / np.maximum(pl['w'], 1e-6)
-    col = mix(np.tile(K['olive'], (n, 1)), K['brown'], sstep(0.2, 0.8, Nm[:, 1]) * 0.3)
+    col = mix(np.tile(KF['olive'], (n, 1)), K['brown'], sstep(0.2, 0.8, Nm[:, 1]) * 0.3)
     front = sstep(0.2, -0.3, Nm[:, 1] - 0.6 * Nm[:, 2])
     breast = front * sstep(0.02, 0.06, z) * sstep(0.2, 0.26, y)
     col = mix(col, KF['breast'], breast)

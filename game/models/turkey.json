@@ -1,0 +1,192 @@
+{
+ "v": 2,
+ "id": "turkey",
+ "data": "turkey.bin",
+ "enc": "deflate",
+ "raw": 81696,
+ "maps": {
+  "color": "turkey-color.webp",
+  "normal": "turkey-normal.webp",
+  "babyColor": "turkey-babycolor.webp",
+  "fur": "turkey-fur.webp",
+  "babyNormal": "turkey-babynrm.webp",
+  "feather": "turkey-feather.webp",
+  "featherNormal": "turkey-feathernrm.webp",
+  "babyFeather": "turkey-babyfeather.webp"
+ },
+ "nv": 2316,
+ "ntri": 3194,
+ "nbv": 2316,
+ "nbt": 3194,
+ "bbox": [
+  -0.683907,
+  -0.001145,
+  -0.455727,
+  0.683907,
+  0.96599,
+  0.377493
+ ],
+ "bones": [
+  "hips",
+  "tail",
+  "neck",
+  "neck2",
+  "head",
+  "comb",
+  "thighL",
+  "thighR",
+  "shinL",
+  "shinR",
+  "hmetaL",
+  "hmetaR",
+  "hpawL",
+  "hpawR",
+  "wingL",
+  "wingR",
+  "wforeL",
+  "wforeR",
+  "whandL",
+  "whandR",
+  "f0L",
+  "f0R",
+  "f1L",
+  "f1R",
+  "f2L",
+  "f2R",
+  "f3L",
+  "f3R",
+  "f4L",
+  "f4R",
+  "f5L",
+  "f5R",
+  "f6L",
+  "f6R",
+  "f7L",
+  "f7R",
+  "f8L",
+  "f8R",
+  "f9L",
+  "f9R",
+  "f10L",
+  "f10R",
+  "f11L",
+  "f11R",
+  "f12L",
+  "f12R",
+  "f13L",
+  "f13R",
+  "f14L",
+  "f14R",
+  "f15L",
+  "f15R",
+  "trainC",
+  "beard",
+  "tr1L",
+  "tr1R",
+  "tr2L",
+  "tr2R",
+  "tr3L",
+  "tr3R",
+  "tr4L",
+  "tr4R",
+  "tr5L",
+  "tr5R",
+  "tr6L",
+  "tr6R",
+  "tr7L",
+  "tr7R",
+  "tr8L",
+  "tr8R",
+  "tr9L",
+  "tr9R",
+  "tr10L",
+  "tr10R",
+  "tr11L",
+  "tr11R",
+  "tr12L",
+  "tr12R",
+  "ctag"
+ ],
+ "eye": {
+  "p": [
+   0.02484,
+   0.94185,
+   0.31395
+  ],
+  "r": 0.00782,
+  "dir": [
+   0.9419,
+   0.1002,
+   0.3206
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 3811866,
+  "irisR": 0.88,
+  "pupilR": 0.5,
+  "rim": 1708556,
+  "babyIris": 1971214,
+  "lidCol": 8031400,
+  "babyLidCol": 10123864
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.3
+  ],
+  "babyAt": 0.75,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.9211,
+  0.3737
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.09,
+  0.08
+ ],
+ "flat": 3812382,
+ "fur": {
+  "len": 0.08279999999999998,
+  "n": 6,
+  "lean": 0.25,
+  "tile": 0.005519999999999999,
+  "babyLen": 1.0,
+  "babyLean": 0.25,
+  "shade": 0.9,
+  "babyOnly": true,
+  "uvm": 1.1503
+ },
+ "bdelta": 0.596507,
+ "belly": [
+  0.0,
+  0.2452,
+  0
+ ],
+ "srgb": [
+  "babyColor",
+  "feather",
+  "babyFeather"
+ ],
+ "feathers": {
+  "cols": 8
+ }
+}
