@@ -2239,3 +2239,52 @@ the golden's own and the breeds' models were not re-exported (they are unchanged
   strand texture of the cards in the same tones.
 - The puppy: bigger paws (its offsets widen and lengthen each paw about its middle), fluffier, the fur kept short round
   its eyes (the longer down fell over them).
+
+## Round 20: water birds refitted from the swan, the mallard and the flamingo (`goose.py`, `mandarin.py`, `mandarinf.py`, `loon.py`, `heron.py`, `pelican.py`)
+
+All five are `refit.py` species, as in round 17. New: the swan and the flamingo are refit bases for the first time.
+`refit.api` does not forward their own hooks, so each species file adds them after it: `uv_regions` and `uv_weight`
+(through `_fw`), `UV_AVERAGE`, `lowpoly_fix`, and an `extra_maps` that calls `bird.extra_maps` with the species' own
+module (the base's would paint the baby maps with the base's functions in the wrong units). Parts made from the head
+frame at load time (`EYE_C`, `EYE_R`, `MOUTH`, `EYE_BOX`, and `HF`/`HU` from `HEAD_PITCH`) must be made again when a
+species changes the swan's `HEAD_PITCH`, `HEAD_K` or `H0`.
+
+```bash
+python3 tools/blender/export_rig.py goose       # and mandarin, loon, heron, pelican
+VOXEL=0.0032 TRIS=6200 TEX=768 BLENDER_PY=... python3 tools/blender/make.py goose sculpt export
+VOXEL=0.0011 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py mandarin sculpt export
+BLENDER_PY=... python3 tools/blender/coat.py mandarinf
+VOXEL=0.0016 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py loon sculpt export
+VOXEL=0.0032 TRIS=6200 TEX=768 BLENDER_PY=... python3 tools/blender/make.py heron sculpt export
+VOXEL=0.003 TRIS=6400 TEX=768 BLENDER_PY=... python3 tools/blender/make.py pelican sculpt export
+```
+
+(Delete the `<id>-color-baby.webp` export.py writes for each of these five; nothing reads it.)
+
+- The Canada goose: the swan at 0.8 with legs 7 cm (swan units) longer (`DROP -0.07` over y 0.02 to 0.2; the game's
+  `dropBird` with the same numbers), a straighter, slimmer neck held up (its own `NECK_KEYS`; the game's spec moves
+  `neck2` and `neck3` onto it), the head level (`HEAD_PITCH` 12 degrees) at its real size (`HEAD_K` 1), no knob
+  (`knob()` returns 1 m, far from everything), the swan's bill pressed to 0.7 of its length. The swan's folded wing
+  rows are painted brown with pale buff tips (the goose's barred back); the white chinstrap is a band in the head frame
+  from behind the eye down to under the chin, where the two sides meet. The gosling: yellow-olive down, a darker cap.
+- The mandarin duck: the mallard at 0.78, a shorter narrower bill (0.44 of the mallard's), a thicker neck, a fuller
+  head with a mane over the nape and full cheeks. The drake's sails, whiskers and long crest are the game's feather
+  blades (atlas cell 6, orange; the mallard's black uppertail coverts and curls are left out), so the hen
+  (`mandarinf.py`, a coat on his mesh, `"look": "hen"`) has none of them: a gray head, a white eye ring and line, a
+  dappled brown breast. The ducklings are the mallard's (mandarin ducklings look the same).
+- The common loon: the mallard at 1.4 with a long dagger bill (its own `BILL` loft, no nail), a steep forehead and a
+  flat crown. The checkerboard is two white spots at the tip of every back, scapular and flank feather (from
+  `plumage()`'s feather coordinates); the necklace is short vertical stripes round the neck, open in front and behind.
+- The great blue heron: the flamingo at 0.9 with legs 17 cm (flamingo units) shorter (`DROP 0.17` over y 0.05 to
+  0.7), a longer flatter head, the eye moved to the base of a straight dagger bill (a loft in the head frame), a
+  thicker neck. Its chick uses the flamingo chick's offsets without the bill being turned straight (the heron's own
+  `baby_offset`). The head plumes and the breast and back plumes are feather blades (atlas cells 7 and 6).
+- The brown pelican: the swan at 0.72, the head turned down 50 degrees (`HEAD_PITCH`) so the huge bill lies along the
+  front of the S neck; the bill is the swan's `UPPER` and `LOWER` lofts redrawn 0.44 long in the head frame, the lower
+  one deep in the middle for the pouch. White chick.
+- The duck-based sculpts at these sizes had a decimated vertex thrown off the thin wing arm, which no part claimed, so
+  its weights went to the hips and it stuck out as a spike when the wing folded: `mandarin.py` and `loon.py` carry the
+  swan's `lowpoly_fix()`.
+- Budget (`TEX=768`): goose 6.19k triangles, 175 KB of files (about 233 KB in the page); mandarin 5.98k, 181 KB (242
+  KB), the hen's coat 53 KB (70 KB); loon 5.98k, 180 KB (240 KB); heron 6.17k, 192 KB (256 KB); pelican 6.4k, 190 KB
+  (253 KB). Icons 178 KB for the five (11 pictures). About 3 to 5 minutes of Blender each on the shared machine.

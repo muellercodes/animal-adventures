@@ -14386,6 +14386,10 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
   // on his sculpt, mandarinf.json "look": "hen"): gray-brown, a white eye ring and line, no sails or whiskers.
   SPEC.mandarin = () => {
     const k = 0.78, d = SPEC.duck();
+    // (the drake's sails, whiskers and crest hang on bones of their own that grow in as he grows up, the horn role, so a
+    // duckling has none; a hen's sculpt has no blades on them)
+    d.bones.push(['sailL', 'hips', 0.03, 0.274, -0.07, 1], ['whiskL', 'head', 0.026, 0.375, 0.166, 1], ['mcrest', 'head', 0, 0.42, 0.146]);
+    d.baby.roles = { sailL: 'horn', sailR: 'horn', whiskL: 'horn', whiskR: 'horn', mcrest: 'horn' };
     const fc5 = fcell(5), fc6 = fcell(6);
     const f0 = d.feathers;
     d.feathers = (rest, md) => {
@@ -14396,11 +14400,11 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       f.list = f.list.filter((b) => b.cell[0] !== fc6[0]).concat([-2, -1, 0, 1, 2].map((i) => ({ bone: 'tail', base: [i * 0.008, 0.253 - Math.abs(i) * 0.002, -0.212], yaw: (90 + i * 11) * DEG, pitch: 7 * DEG, len: 0.05, wid: 0.04, curl: 0.04, cell: fc5 })));
       if (drake) f.list.push(
         // the sails: two broad orange tertials standing up on the back, their faces turned out
-        { bone: 'hips', mirror: true, base: [0.03, 0.274, -0.07], yaw: 84 * DEG, pitch: 80 * DEG, roll: 90 * DEG, len: 0.082, wid: 0.066, curl: -0.06, camber: 0.004, cell: fc6 },
+        { bone: 'sailL', mirror: true, base: [0.03, 0.274, -0.07], yaw: 84 * DEG, pitch: 80 * DEG, roll: 90 * DEG, len: 0.082, wid: 0.066, curl: -0.06, camber: 0.004, cell: fc6 },
         // the whiskers: a fan of long narrow orange feathers down the cheek and the side of the neck
-        ...[0, 1, 2, 3, 4].map((i) => ({ bone: 'head', mirror: true, base: [0.026 + i * 0.0012, 0.375 - i * 0.005, 0.166 - i * 0.004], yaw: (66 - i * 3) * DEG, pitch: (-16 - i * 11) * DEG, roll: 80 * DEG, len: 0.046 - i * 0.003, wid: 0.015, curl: 0.06, cell: fc6 })),
+        ...[0, 1, 2, 3, 4].map((i) => ({ bone: 'whiskL', mirror: true, base: [0.026 + i * 0.0012, 0.375 - i * 0.005, 0.166 - i * 0.004], yaw: (66 - i * 3) * DEG, pitch: (-16 - i * 11) * DEG, roll: 80 * DEG, len: 0.046 - i * 0.003, wid: 0.015, curl: 0.06, cell: fc6 })),
         // the long crest over the nape
-        ...[0, 1].map((i) => ({ bone: 'head', base: [0, 0.42 - i * 0.007, 0.146 - i * 0.008], yaw: 90 * DEG, pitch: (-14 - i * 16) * DEG, roll: 90 * DEG, len: 0.045, wid: 0.03, curl: 0.06, cell: fc6 })));
+        ...[0, 1].map((i) => ({ bone: 'mcrest', base: [0, 0.42 - i * 0.007, 0.146 - i * 0.008], yaw: 90 * DEG, pitch: (-14 - i * 16) * DEG, roll: 90 * DEG, len: 0.045, wid: 0.03, curl: 0.06, cell: fc6 })));
       return f;
     };
     const s = scaleBird(d, k);
