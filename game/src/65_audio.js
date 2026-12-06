@@ -134,6 +134,24 @@ const Sound = (() => {
     switch (sp) {
       case 'duck': for (let i = 0; i < 2; i++) T({ t: t + i * 0.2, f: 300 * k, f2: 230 * k, dur: 0.14, type: 'sawtooth', bp: 1100, q: 2.5 }); break;
       case 'swan': T({ t, f: 390 * k, f2: 340 * k, dur: 0.35, type: 'square', bp: 900, q: 2, vol: vol * 0.7 }); break;
+      // round 20: water birds. Canada goose: a loud two-part "ah-HONK", twice (a gosling's are thin peeps)
+      case 'goose': if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.18, f: 2600, f2: 3000, dur: 0.08, type: 'triangle', vol: vol * 0.45 }); } else {
+        for (let i = 0; i < 2; i++) { const t0 = t + i * 0.42; T({ t: t0, f: 330, f2: 300, dur: 0.07, type: 'sawtooth', bp: 900, q: 2.5, vol: vol * 0.6 }); T({ t: t0 + 0.06, f: 420, f2: 560, dur: 0.11, a: 0.01, type: 'sawtooth', bp: 1300, q: 2.2, vol: vol * 0.9 }); T({ t: t0 + 0.17, f: 560, f2: 380, dur: 0.14, type: 'sawtooth', bp: 1200, q: 2.2, vol: vol * 0.8 }); } } break;
+      // mandarin duck: quiet, a drake's rising whistle "pfrruib", a hen's soft clucks (a duckling peeps)
+      case 'mandarin': if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.15, f: 3000, f2: 3400, dur: 0.07, type: 'triangle', vol: vol * 0.4 }); } else if (b.sex === 'f') {
+        for (let i = 0; i < 2; i++) T({ t: t + i * 0.16, f: 700, f2: 560, dur: 0.06, type: 'square', bp: 1200, q: 3, vol: vol * 0.4 }); } else {
+        T({ t, f: 1300, f2: 2500, dur: 0.2, type: 'sine', vib: 34, vibAmt: 70, vol: vol * 0.55 }); T({ t: t + 0.28, f: 1500, f2: 2300, dur: 0.12, type: 'sine', vol: vol * 0.4 }); } break;
+      // common loon: the haunting wail (a long rising note falling away) or the laughing tremolo (a chick peeps)
+      case 'loon': if (k > 1) { for (let i = 0; i < 2; i++) T({ t: t + i * 0.2, f: 2400, f2: 2200, dur: 0.12, type: 'sine', vol: vol * 0.4 }); } else if (Math.random() < 0.55) {
+        T({ t, f: 520, f2: 790, dur: 0.75, a: 0.18, type: 'triangle', vib: 5, vibAmt: 6, vol: vol * 0.75 }); T({ t: t + 0.7, f: 790, f2: 690, dur: 1.0, a: 0.05, type: 'triangle', vib: 5, vibAmt: 9, vol: vol * 0.7 });
+        T({ t, f: 1040, f2: 1580, dur: 0.75, a: 0.18, type: 'sine', vol: vol * 0.12 }); } else {
+        for (let i = 0; i < 11; i++) T({ t: t + i * 0.085, f: 880 + (i % 2) * 70, f2: 840 + (i % 2) * 70, dur: 0.075, a: 0.01, type: 'triangle', vol: vol * (0.45 + 0.02 * i) }); } break;
+      // great blue heron: a deep hoarse croak, "frahnk" (a chick clacks)
+      case 'heron': if (k > 1) { for (let i = 0; i < 4; i++) T({ t: t + i * 0.09, f: 1800, f2: 1500, dur: 0.04, type: 'square', bp: 2000, q: 3, vol: vol * 0.35 }); } else {
+        T({ t, f: 250, f2: 170, dur: 0.38, a: 0.01, type: 'sawtooth', bp: 650, q: 1.3, vol: vol * 0.9 }); noise({ t, f: 900, q: 0.8, dur: 0.32, vol: vol * 0.35, pan }); } break;
+      // brown pelican: nearly silent, a soft low grunt (a chick's begging squeal)
+      case 'pelican': if (k > 1) { T({ t, f: 1600, f2: 1300, dur: 0.25, type: 'sawtooth', bp: 1800, q: 2, vol: vol * 0.35 }); } else {
+        T({ t, f: 120, f2: 95, dur: 0.22, type: 'sawtooth', bp: 420, q: 1.5, vol: vol * 0.55 }); } break;
       case 'chicken': for (let i = 0; i < 3; i++) T({ t: t + i * 0.13, f: (520 + i * 40) * k, f2: 460 * k, dur: 0.07, type: 'square', bp: 1400, q: 3 }); T({ t: t + 0.45, f: 700 * k, f2: 520 * k, dur: 0.3, type: 'square', bp: 1500, q: 3 }); break;
       case 'frog': croak(vol * 1.6, pan); break;
       case 'lizard': T({ t, f: 3200, f2: 3600, dur: 0.05 }); T({ t: t + 0.08, f: 3300, f2: 3700, dur: 0.05 }); break;

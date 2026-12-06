@@ -431,6 +431,30 @@ SPECIES.dolphin.waters = 'reef';   // round 18: the dolphin's home world is the 
 SEX_LOOK.dolphin = { base: 'm', f: { size: 0.93 } };
 SHOP.push('dolphin');
 // round 18 (end)
+// ===== round 20: water birds =====
+// A Canada goose, a mandarin duck, a common loon, a great blue heron and a brown pelican (Rosemary: "There should be 100
+// different types of birds"). The loon swims and dives like the puffin (dive, no puff of mist when it comes up); the
+// heron wades in shallow water like the flamingo (no swim). The goose's display is 'hiss' (when something big comes near,
+// it stretches its neck out low and hisses, as the king cobra rears: 60_actors Wild, anim.hiss in 40_animals).
+Object.assign(SPECIES, {
+  goose: { name: 'Canada goose', many: 'Canada geese', eats: ['grass', 'waterplants', 'seeds', 'corn', 'lettuce'], fav: 'grass', fly: true, swim: true, swimSpeed: 2.4, flySpeed: 12, display: 'hiss', price: 500, egg: 0xF2EEE2, outdoor: true, baby: 'Gosling' },
+  mandarin: { name: 'Mandarin duck', many: 'Mandarin ducks', eats: ['waterplants', 'seeds', 'acorn', 'bugs', 'corn'], fav: 'waterplants', fly: true, swim: true, swimSpeed: 2.2, flySpeed: 12, price: 450, egg: 0xF0E8D6, outdoor: true, baby: 'Mandarin duckling' },
+  loon: { name: 'Common loon', many: 'Common loons', eats: ['fish', 'smallfish', 'shrimp', 'crab'], fav: 'fish', fly: true, swim: true, dive: true, swimSpeed: 3.0, flySpeed: 13, blow: false, price: 700, egg: 0x7A6A4E, eggSpeck: [0.3, 0.26, 0.2], outdoor: true, baby: 'Loon chick' },
+  heron: { name: 'Great blue heron', many: 'Great blue herons', eats: ['fish', 'smallfish', 'worm', 'bugs'], fav: 'fish', fly: true, flySpeed: 9, price: 850, egg: 0xB8D4D2, outdoor: true, baby: 'Heron chick' },
+  pelican: { name: 'Brown pelican', many: 'Brown pelicans', eats: ['fish', 'smallfish'], fav: 'fish', fly: true, soars: true, swim: true, swimSpeed: 2.2, flySpeed: 11, price: 950, egg: 0xF2F0EA, outdoor: true, baby: 'Pelican chick' },
+});
+SHOP.push('goose', 'mandarin', 'loon', 'heron', 'pelican');
+SMALL_PREY.push('mandarin');
+// a girl mandarin is gray-brown with a white eye ring and no sails or orange whiskers (her own colors on his sculpt;
+// the game leaves out his sail and whisker feathers); the others look alike, the boys a little bigger
+Object.assign(SEX_LOOK, {
+  goose: { base: 'm', f: { size: 0.92 } }, mandarin: { base: 'm', f: { model: true, size: 0.96 } }, loon: { base: 'm', f: { size: 0.9 } },
+  heron: { base: 'm', f: { size: 0.93 } }, pelican: { base: 'm', f: { size: 0.9 } },
+});
+// the wild geese in the Land and the Meadow (built when the game starts, so they shift every later rig's idle pose;
+// off only in the pixel check's copy of the build)
+const R20_WILD = true;
+// round 20: water birds (end)
 const sexLook =(id, sex) => (SEX_LOOK[id] && SEX_LOOK[id][sex]) || null;
 const sexOf = (id) => (S.sex && (S.sex[id] === 'm' || S.sex[id] === 'f') ? S.sex[id] : (SEX_LOOK[id] && SEX_LOOK[id].base) || 'f');
 // the grown-up's name for a boy or a girl ("Lioness", "Rooster"), else the species' own name

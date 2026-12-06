@@ -10052,6 +10052,11 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const DV = P.dive || null, SL = P.slide || null, RWG = P.runWings || 0;
     S.dive = 0; S.slide = 0;
     let diveN = null, surfN = null;
+    // round 20 (Canada goose; no other bird has it): hiss { elev, pitch }: on the alert (st.alert, something big near
+    // it) the neck stretched out low and forward (segment elevations, as flyElev)
+    const HS = P.hiss || null;
+    let hissN = null;
+    S.hiss = 0;
     let legH = 0.1;
     const side = (s) => (W ? { sh: B['wing' + s], el: B['wfore' + s], wr: B['whand' + s], fs: W.fb.map((f) => B[f.name.slice(0, -1) + s]) } : null);
     const shP0 = W ? B.wingL.userData.p0 : null, fpo = W && W.foldedPos ? W.foldedPos : [0, 0, 0];
@@ -10125,6 +10130,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       if (HV) hovN = poseFromElev(HV.elev || P.standElev, HV.pitch);   // (round 16: the hover's level head)
       if (GS && GS.elev) { const g = poseFromElev(GS.elev, sp0); standN = standN.map((v, i) => lerp(v, g[i], gk)); }
       if (DV) { diveN = poseFromElev(DV.elev, sp0 + DV.pitch); surfN = DV.surf ? poseFromElev(DV.surf, sp0 + DV.pitch) : diveN; }   // round 16
+      if (HS) hissN = poseFromElev(HS.elev, sp0 + (HS.pitch || 0));   // round 20
     };
     refresh();
     R.hooks.push(refresh);
@@ -10595,6 +10601,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       let sum = 0;
       const gaitPitch = gaitOn * S.rw * (P.runPitch || 0.08);
       const poseW = 1 - eatN * (1 - swim);
+      if (HS) S.hiss = damp(S.hiss, (st.alert || 0) > 0 ? (1 - fly) * (1 - swim) * (1 - sl) : 0, 5, dt);   // round 20
       for (let i = 0; i < neck.length; i++) {
         const d = P.neckDist[i], last = i === neck.length - 1;
         const dyn = d * S.lookP + d * (P.walkNeck || 0.04) * gaitOn * Math.sin(2 * w2) + (P.peck ? peck * (last ? 0.6 : 0.2) : 0);
@@ -10633,6 +10640,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
             if (last) px -= 0.2 * ia(10);
           }
         }
+        if (HS && S.hiss > 0.001) { px = lerp(px, hissN[i] + (last ? 0.04 * Math.sin(it * 31) : 0), S.hiss); py *= 1 - S.hiss; }   // round 20: hissing
         neck[i].rotation.set(px, py, pz);
       }
       // chicken style head bob: head holds still in space then thrusts forward
@@ -14321,6 +14329,213 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     };
   };
   // ===== round 17: prehistoric animals (end) =====
+
+  // ===== round 20: water birds (Canada goose, mandarin duck, common loon, great blue heron, brown pelican) =====
+  // All made from existing birds (scaleBird, dropBird), as in rounds 16 and 17: the goose and the pelican from the mute
+  // swan, the mandarin duck and the loon from the mallard, the heron from the flamingo. Their sculpts
+  // (tools/blender/<id>.py, refit.py) are made on the same base files with the same numbers.
+  ids.push('goose', 'mandarin', 'loon', 'heron', 'pelican');
+  // a bird spec's bones moved (base units, before dropBird and scaleBird): { name: [x, y, z] }
+  const moveBones = (s, mv) => { s.bones = s.bones.map((b) => (mv[b[0]] ? [b[0], b[1], ...mv[b[0]], ...b.slice(5)] : b)); return s; };
+  // a wing's flap rate (procedural and sculpted wings)
+  const flapRate = (s, rate) => { for (const w of new Set([s.anim.wing, s.modelSpec && s.modelSpec.anim && s.modelSpec.anim.wing])) if (w && w.flap) w.flap = Object.assign({}, w.flap, { rate }); };
+
+  // ===== CANADA GOOSE =====
+  // About 1 m: the swan's body at 0.8 of its size on legs 7 cm (swan units) longer, a straighter neck held up, the head
+  // level, a short black bill. A black head and neck with a white chinstrap, a brown-gray body barred with pale feather
+  // tips, a pale breast, a white belly and undertail, a black tail, black legs. It walks with a waddle, grazes, swims,
+  // flies with steady beats and its neck stretched out, and a wild one hisses with its neck out low when something big
+  // comes near (anim.hiss). The gosling: yellow-olive down.
+  SPEC.goose = () => {
+    const k = 0.8;
+    const s = scaleBird(dropBird(moveBones(SPEC.swan(), { neck2: [0, 0.6, 0.37], neck3: [0, 0.8, 0.385] }), -0.07, 0.02, 0.2), k);
+    const K = { brown: hex(0x7A6A58), pale: hex(0xCFC4B2), black: hex(0x151414), white: hex(0xE4E2DC) };
+    s.size.length = 1.0;
+    s.paint = (P, C) => {
+      const y = P.y / k;
+      cset(C, K.brown);
+      if (P.part === 'body' || P.part === 'head') {
+        cmix(C, K.pale, sstep(0.0, -0.6, P.ny) * sstep(0.62, 0.5, y));
+        cmix(C, K.black, sstep(0.6, 0.64, y));
+      }
+      if (P.part === 'head') cset(C, K.black);
+      if (P.part === 'leg') cset(C, K.black);
+      cmul(C, 0.94 + 0.1 * noise(P.x * 300, P.y * 300, P.z * 300));
+    };
+    s.babyPaint = (P, C) => { if (P.part === 'leg') { cset(C, hex(0x3A3834)); return; } downPaint(C, P, hex(0xC8BC5A), 0.1); cmix(C, hex(0x847A44), sstep(0.2, 0.8, P.ny) * 0.6); C.ro = 0.95; };
+    s.accent = s.accent.filter((a) => !(a.kind === 'sphere' && a.r > 0.01)).map((a) => Object.assign(a, a.colFn ? { colFn: null, col: 0x161514 } : null));
+    const f0 = s.feathers;
+    s.feathers = (rest, md) => Object.assign(f0(rest, md), {
+      paint(u, t, C) { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); if (kk <= 1) vane(s2, t, C, hex(0x2E2822), hex(0x3A332C)); else if (kk === 5) vane(s2, t, C, K.black, hex(0x24221F)); else { vane(s2, t, C, hex(0x6E604E), hex(0x5E5242)); cmix(C, hex(0xBFB096), sstep(0.8, 0.95, t) * 0.8); } },
+      babyPaint: downFeather(hex(0x8A8048), hex(0xBCB058)),
+    });
+    Object.assign(s.modelSpec.baby, { head: 1.6, neck: [0.24, 1.75] });
+    flapRate(s, 3.6);
+    Object.assign(s.anim, { walk: 0.9, run: 2.4, waddle: 0.07, fl: { bias: 3, bob: 0.025, sweep: 6 },
+      // round 20: hiss: the neck stretched out low and forward, the bill open, the wings held a little out
+      hiss: { elev: [-35, 10, 25, 10], pitch: 0.12, wings: 22 } });
+    return s;
+  };
+  COLLAR.goose = COLLAR.swan;
+
+  // ===== MANDARIN DUCK =====
+  // About 45 cm: the mallard's body at 0.78 of its size with a short red bill and a fuller head with a mane. The drake:
+  // the white crescent from over the eye back to the copper and purple crest, orange whiskers on the cheeks and two
+  // orange sails standing up on his back (feather blades: atlas cell 6, which the mallard used for its black uppertail
+  // coverts and curls), a maroon breast with two white and black bars behind it, ochre flanks. The hen (her own colors
+  // on his sculpt, mandarinf.json "look": "hen"): gray-brown, a white eye ring and line, no sails or whiskers.
+  SPEC.mandarin = () => {
+    const k = 0.78, d = SPEC.duck();
+    // (the drake's sails, whiskers and crest hang on bones of their own that grow in as he grows up, the horn role, so a
+    // duckling has none; a hen's sculpt has no blades on them)
+    d.bones.push(['sailL', 'hips', 0.03, 0.274, -0.07, 1], ['whiskL', 'head', 0.026, 0.375, 0.166, 1], ['mcrest', 'head', 0, 0.42, 0.146]);
+    d.baby.roles = { sailL: 'horn', sailR: 'horn', whiskL: 'horn', whiskR: 'horn', mcrest: 'horn' };
+    const fc5 = fcell(5), fc6 = fcell(6);
+    const f0 = d.feathers;
+    d.feathers = (rest, md) => {
+      const f = f0(rest, md);
+      if (!md) return f;
+      const drake = md.look !== 'hen';
+      // the mallard's black coverts and curls out; olive uppertail coverts in
+      f.list = f.list.filter((b) => b.cell[0] !== fc6[0]).concat([-2, -1, 0, 1, 2].map((i) => ({ bone: 'tail', base: [i * 0.008, 0.253 - Math.abs(i) * 0.002, -0.212], yaw: (90 + i * 11) * DEG, pitch: 7 * DEG, len: 0.05, wid: 0.04, curl: 0.04, cell: fc5 })));
+      if (drake) f.list.push(
+        // the sails: two broad orange tertials standing up on the back, their faces turned out
+        { bone: 'sailL', mirror: true, base: [0.03, 0.274, -0.07], yaw: 84 * DEG, pitch: 80 * DEG, roll: 90 * DEG, len: 0.082, wid: 0.066, curl: -0.06, camber: 0.004, cell: fc6 },
+        // the whiskers: a fan of long narrow orange feathers down the cheek and the side of the neck
+        ...[0, 1, 2, 3, 4].map((i) => ({ bone: 'whiskL', mirror: true, base: [0.026 + i * 0.0012, 0.375 - i * 0.005, 0.166 - i * 0.004], yaw: (66 - i * 3) * DEG, pitch: (-16 - i * 11) * DEG, roll: 80 * DEG, len: 0.046 - i * 0.003, wid: 0.015, curl: 0.06, cell: fc6 })),
+        // the long crest over the nape
+        ...[0, 1].map((i) => ({ bone: 'mcrest', base: [0, 0.42 - i * 0.007, 0.146 - i * 0.008], yaw: 90 * DEG, pitch: (-14 - i * 16) * DEG, roll: 90 * DEG, len: 0.045, wid: 0.03, curl: 0.06, cell: fc6 })));
+      return f;
+    };
+    const s = scaleBird(d, k);
+    const K = { ochre: hex(0xC89654), maroon: hex(0x4E2238), back: hex(0x4A4434), belly: hex(0xEDEBE6), buff: hex(0xE8C9A0), orange: hex(0xE0782A), green: hex(0x1E3A2C) };
+    s.paint = (P, C) => {
+      const y = P.y / k;
+      C.ro = 0.85; C.me = 0;
+      if (P.part === 'body') { cset(C, K.ochre); cmix(C, K.belly, sstep(-0.5, -0.85, P.ny)); cmix(C, K.back, sstep(0.25, 0.6, P.ny)); cmix(C, K.maroon, sstep(0.06, 0.1, P.z / k) * sstep(0.283, 0.272, y)); cmix(C, K.orange, sstep(0.3, 0.33, y)); }
+      else if (P.part === 'head') { cset(C, K.buff); cmix(C, K.green, sstep(0.3, 0.7, P.ny)); }
+      else if (P.part === 'leg') cset(C, hex(0xE8A030));
+      else cset(C, K.back);
+    };
+    s.accent = s.accent.map((a) => (a.kind === 'loft' && a.bone === 'head' ? Object.assign(a, { col: 0xC8241C }) : a));
+    flapRate(s, 7.5);
+    Object.assign(s.anim, { walk: 0.7, run: 2.0 });
+    return s;
+  };
+  COLLAR.mandarin = COLLAR.duck;
+
+  // ===== COMMON LOON =====
+  // About 80 cm: the mallard's body at 1.4 of its size with a long black dagger bill. A glossy black head and neck with
+  // a striped white necklace and throat bar, a black back checkered white, white below, red eyes. It sits low in the
+  // water, swims and dives for fish with its wings tucked in and its feet kicking (anim.dive, as the puffin's), walks
+  // badly (its legs are far back: slow, rolling steps) and flies fast on quick beats with its head a little low. The
+  // chick: sooty brown-black down.
+  SPEC.loon = () => {
+    const k = 1.4, d = SPEC.duck();
+    const f0 = d.feathers;
+    d.feathers = (rest, md) => { const f = f0(rest, md); f.list = f.list.filter((b) => !(b.curl > 0.5)); return f; };
+    const s = scaleBird(d, k);
+    const K = { black: hex(0x141518), white: hex(0xF0EFEA) };
+    s.size.length = 0.8;
+    s.paint = (P, C) => { cset(C, K.black); if (P.part === 'body') cmix(C, K.white, sstep(-0.1, -0.5, P.ny) * sstep(0.39, 0.33, P.y)); C.ro = 0.7; C.me = 0; };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0x3A3A3C) : hex(0x2E2622)); C.ro = 0.95; };
+    // the dagger bill (procedural body; the sculpt has its own)
+    const bill = [[0, 0.3805, 0.186, 0.0074, 0.016, 0.0074], [0, 0.3778, 0.215, 0.0052, 0.0085, 0.0052], [0, 0.3753, 0.244, 0.003, 0.0028, 0.003], [0, 0.3741, 0.2625, 0.0008, 0.0006, 0.0008]];
+    s.accent = [{ kind: 'loft', bone: 'head', segs: 10, cap1: 2, capLen1: 0.5, col: 0x15161A, babyCol: 0x4A4A4E, keys: bill.map((a) => a.map((v) => v * k)) },
+      ...s.accent.filter((a) => a.bone !== 'head').map((a) => Object.assign(a, { col: 0x222326, babyCol: 0x3A3A3C }))];
+    flapRate(s, 5.2);
+    Object.assign(s.anim, {
+      walk: 0.35, run: 0.9, waddle: 0.16, yawSway: 0.1, floatDepth: 0.1, swimDrop: 0.1, dabble: false,
+      flyElev: [0, -6, -14], swimEatPitch: 0.25,
+      // round 20: under the water it lies level and long, the wings tucked in, the feet kicking behind
+      dive: { pitch: 0.12, elev: [12, 4, -4], legs: [-0.05, -0.95, 0.4, 0.3], rate: 0.2, amp: 0.04, fold: 1.0 },
+    });
+    return s;
+  };
+  COLLAR.loon = COLLAR.duck;
+
+  // ===== GREAT BLUE HERON =====
+  // About 1.1 m tall: the flamingo's body at 0.9 of its size on legs 17 cm (flamingo units) shorter, with a long
+  // straight yellow dagger bill. Blue-gray, a white face with a black stripe over the eye running back into two long
+  // black plumes, a gray neck with a white front streaked black, long pale plumes hanging over the breast and the back
+  // (feather blades: atlas cells 6 and 7), rusty thighs. It wades slowly in shallow water, stands still, rests on one leg
+  // (the flamingo's anim.oneLeg), and strikes down fast at fish; it flies with slow deep beats, the neck folded back in
+  // an S and the legs trailing. The chick: shaggy gray down.
+  SPEC.heron = () => {
+    const k = 0.9, D = 0.17, f6 = fcell(6), f7 = fcell(7);
+    const d = dropBird(SPEC.flamingo(), D, 0.05, 0.7);
+    const f0 = d.feathers, Y = (y) => y - D;
+    d.feathers = (rest, md) => {
+      const f = f0(rest, md);
+      if (md) f.list.push(
+        // two long black plumes from the back of the head
+        ...[0, 1].map((i) => ({ bone: 'head', base: [0, Y(1.404) - i * 0.004, 0.168], yaw: 90 * DEG, pitch: (-8 - i * 9) * DEG, roll: 90 * DEG, len: 0.12 - i * 0.02, wid: 0.009, curl: 0.04, cell: f7 })),
+        // long pale plumes hanging over the breast from the lower neck
+        ...[-2, -1, 0, 1, 2].map((i) => ({ bone: 'neck', base: [i * 0.008, Y(1.02) - Math.abs(i) * 0.006, 0.3 - Math.abs(i) * 0.008], yaw: (-90 + i * 8) * DEG, pitch: (-74 + Math.abs(i) * 3) * DEG, len: 0.13 - Math.abs(i) * 0.012, wid: 0.016, curl: 0.06, cell: f6 })),
+        // and over the back, drooping toward the tail
+        ...[0, 1, 2].map((i) => ({ bone: 'hips', mirror: true, base: [0.03 + i * 0.012, Y(0.985) - i * 0.006, -0.04 - i * 0.02], yaw: (90 - 4 - i * 4) * DEG, pitch: (-12 - i * 3) * DEG, len: 0.2 - i * 0.03, wid: 0.018, curl: 0.05, cell: f6 })));
+      return f;
+    };
+    const s = scaleBird(d, k);
+    const K = { blue: hex(0x6E7E90), white: hex(0xEDEDE8), black: hex(0x18191C), neck: hex(0x8C8A94), leg: hex(0x7E7A58) };
+    s.size.length = 1.0;
+    s.paint = (P, C) => {
+      cset(C, P.part === 'head' ? K.white : P.part === 'leg' ? K.leg : K.blue);
+      if (P.part === 'body') cmix(C, K.neck, sstep(0.95, 1.05, P.y / k + D));
+      cmul(C, 0.94 + 0.1 * noise(P.x * 300, P.y * 300, P.z * 300)); C.ro = 0.85;
+    };
+    const bill = [[0, Y(1.398) + 0.002, 0.23, 0.009, 0.012, 0.012], [0, Y(1.398) - 0.003, 0.29, 0.006, 0.007, 0.007], [0, Y(1.398) - 0.006, 0.36, 0.002, 0.002, 0.002], [0, Y(1.398) - 0.0062, 0.375, 0.0006, 0.0006, 0.0006]];
+    s.accent = [{ kind: 'loft', bone: 'head', segs: 10, cap1: 2, capLen1: 0.5, col: 0xD8B23C, babyCol: 0x5A564E, keys: bill.map((a) => a.map((v) => v * k)) },
+      ...s.accent.filter((a) => a.bone !== 'head').map((a) => Object.assign(a, { col: 0x7E7A58, babyCol: 0x6A6462 }))];
+    s.eyes = [Object.assign(s.eyes[0], { iris: 0xE8D040 })];
+    flapRate(s, 2.2);
+    for (const w of new Set([s.anim.wing, s.modelSpec.anim.wing])) w.flap = Object.assign({}, w.flap, { amp: 58 });
+    Object.assign(s.anim, {
+      walk: 0.55, run: 1.8, eatSweep: null, peck: 0.3, peckRate: 1.1, standPitch: -0.12,
+      eatElev: [-35, -70, -80, -85, -70], drinkElev: [-35, -70, -80, -85, -70],
+      // round 20: the neck folded back in an S in flight, the head drawn in over the shoulders
+      flyElev: [55, 130, -30, 10, -5], flyLegs: [-0.1, -0.98, 0.3], fl: { bias: 2, bob: 0.03, sweep: 6 },
+    });
+    return s;
+  };
+  COLLAR.heron = COLLAR.flamingo;
+
+  // ===== BROWN PELICAN =====
+  // About 1.2 m long, 2 m across the wings: the swan's body at 0.72 of its size with the pelican's huge bill and throat
+  // pouch, the bill resting down along the front of the S neck. A white head with a pale yellow crown, white stripes
+  // down the neck, the back of the neck dark chestnut, a silvery gray-brown body, a dark belly, black legs. It swims and
+  // flies a few beats and then glides low (anim.soar), its head drawn back onto its shoulders. The chick: white down.
+  SPEC.pelican = () => {
+    const k = 0.72, s = scaleBird(SPEC.swan(), k);
+    const K = { gray: hex(0x8C8478), white: hex(0xE8E6E0), chest: hex(0x4A2A1E), belly: hex(0x463C34), bill: 0x8E8A86 };
+    s.size.length = 1.2;
+    s.paint = (P, C) => {
+      const y = P.y / k;
+      cset(C, K.gray);
+      if (P.part === 'body') { cmix(C, K.belly, sstep(-0.2, -0.7, P.ny)); cmix(C, K.white, sstep(0.6, 0.7, y) * sstep(-0.2, 0.3, P.nz)); cmix(C, K.chest, sstep(0.6, 0.7, y) * sstep(0.0, -0.5, P.nz)); }
+      if (P.part === 'head') cset(C, K.white);
+      if (P.part === 'leg') cset(C, hex(0x1E1C1A));
+      C.ro = 0.86;
+    };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0x5A5654) : hex(0xE4E2DC)); C.ro = 0.95; };
+    // the long bill (procedural body; the sculpt has its own): from the face down and forward
+    const bill = [[0, 0.995, 0.42, 0.017, 0.02, 0.016], [0, 0.88, 0.52, 0.014, 0.03, 0.014], [0, 0.76, 0.62, 0.013, 0.022, 0.013], [0, 0.69, 0.68, 0.006, 0.008, 0.006]];
+    s.accent = [{ kind: 'loft', bone: 'head', segs: 10, cap1: 2, capLen1: 0.5, col: K.bill, babyCol: 0x8A8682, keys: bill.map((a) => a.map((v) => v * k)) },
+      ...s.accent.filter((a) => a.bone !== 'head').map((a) => Object.assign(a, { col: 0x1E1C1A, babyCol: 0x5A5654 }))];
+    s.eyes = [Object.assign(s.eyes[0], { iris: 0xE8E2C0 })];
+    s.feathers = ((f0) => (rest, md) => Object.assign(f0(rest, md), {
+      paint(u, t, C) { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); if (kk <= 1) vane(s2, t, C, hex(0x2C2620), hex(0x3E3830)); else vane(s2, t, C, hex(0x8A8276), hex(0xBCB6AA)); },
+      babyPaint: downFeather(hex(0xC4C2BC), hex(0xE4E2DC)),
+    }))(s.feathers);
+    Object.assign(s.modelSpec.baby, { head: 1.3, muzzle: 0.4 });
+    Object.assign(s.anim, {
+      walk: 0.7, run: 1.8, waddle: 0.1, dabble: false, fstyle: 'soar', soar: { climb: 0.5, every: 3.0, beats: 5 },
+      // round 20: in flight the head is drawn back onto the shoulders, the bill resting on the breast
+      flyElev: [60, 125, 0, -12], fl: { bias: 2, bob: 0.025, sweep: 6, splay: 10 },
+    });
+    return s;
+  };
+  COLLAR.pelican = COLLAR.swan;
 
   // opts.sex ('m' or 'f', round 12): a boy or a girl, with that one's own sculpt and horns where SEX_LOOK says so
   function build(id, opts) {

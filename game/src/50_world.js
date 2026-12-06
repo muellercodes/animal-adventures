@@ -342,6 +342,8 @@ const World = (() => {
           ...SP7([{ sp: 'dog', n: 1, home: [BARN.x + 12, BARN.z + 10], range: 14 }, { sp: 'cat', n: 1, home: [BARN.x - 6, BARN.z + 8], range: 10 },
             { sp: 'chickadee', n: 4, home: [22, -76], range: 24 }, { sp: 'chickadee', n: 3, home: [Plan.CITY.x + 45, Plan.CITY.z - 15], range: 26 },
             { sp: 'eagle', n: 1, home: [LAKE.x, LAKE.z], range: 40 }]),
+          // round 20: a flock of Canada geese on the lake, grazing on the shore and out on the water
+          ...(R20_WILD ? SP7([{ sp: 'goose', n: 3, kids: 2, home: [LAKE.x + 34, LAKE.z - 30], range: 18 }, { sp: 'goose', n: 3, home: [LAKE.x + 10, LAKE.z - 8], range: 22, water: true }]) : []),
           // round 10: butterflies by the farm's flowers
           ...SP7([{ sp: 'butterfly', n: 5, home: [-20, -60], range: 30 }]),
           // round 16: cardinals in the orchard, round the Maple Town green and in the city park, blue jays by the farm,
@@ -438,6 +440,8 @@ const World = (() => {
           { sp: 'moose', n: 1, home: [LAKE.x - 30, LAKE.z - 20], range: 30 },
           // round 7
           ...SP7([{ sp: 'chickadee', n: 6, home: [0, 20], range: 50 }, { sp: 'eagle', n: 2, home: [LAKE.x, LAKE.z], range: 45 }]),
+          // round 20: a pair of common loons with a chick out on the lake, mandarin ducks by its wooded shore
+          ...SP7([{ sp: 'loon', n: 2, kids: 1, home: [LAKE.x + 4, LAKE.z + 6], range: 16, water: true }, { sp: 'mandarin', n: 4, kids: 2, home: [LAKE.x - 22, LAKE.z - 12], range: 9, water: true }]),
           // round 10: fruit bats in the woods
           ...SP7([{ sp: 'bat', n: 4, home: [-20, 40], range: 40 }]),
           // round 11: pandas in the bamboo grove
@@ -504,6 +508,8 @@ const World = (() => {
           ...SP7([{ sp: 'crocodile', n: 3, kids: 1, home: [30, -30], range: 45, water: true }]),
           // round 16: a flock of flamingos wading in the shallows round the pools (wade: they keep to shallow water)
           ...SP7([{ sp: 'flamingo', n: 8, kids: 2, home: [-50, -60], range: 30, wade: true }]),
+          // round 20: great blue herons wading and fishing in the shallows
+          ...SP7([{ sp: 'heron', n: 3, kids: 1, home: [35, -45], range: 35, wade: true }]),
           // round 17: green anacondas in the swamp water
           ...SP7([{ sp: 'anaconda', n: 2, kids: 1, home: [-30, -20], range: 40, water: true }]),
         ],
@@ -569,6 +575,8 @@ const World = (() => {
           { sp: 'otter', n: 2, home: [xc(0), 0], range: 40, water: true },
           // round 7: a crocodile in the lagoon
           ...SP7([{ sp: 'crocodile', n: 1, home: [LAG.x, LAG.z], range: 14, water: true }]),
+          // round 20: a great blue heron fishing in the river's shallows
+          ...SP7([{ sp: 'heron', n: 1, home: [xc(-60), -60], range: 25, wade: true }]),
           // round 8: a herd of brachiosauruses with a baby
           ...SP7([{ sp: 'brachiosaurus', n: 2, kids: 1, home: [45, 35], range: 45 }]),
           // round 10: a T. rex in the far jungle
@@ -656,6 +664,8 @@ const World = (() => {
           { sp: 'fox', n: 2, home: [-40, 70], range: 50 },
           { sp: 'swan', n: 2, kids: 2, home: [LAKE.x, LAKE.z], range: 18, water: true },
           { sp: 'duck', n: 3, kids: 3, home: [POND.x, POND.z], range: 8, water: true },
+          // round 20: Canada geese at the pond, grazing round it and swimming
+          ...(R20_WILD ? SP7([{ sp: 'goose', n: 3, kids: 1, home: [POND.x - 4, POND.z - 19], range: 12 }, { sp: 'goose', n: 2, home: [POND.x, POND.z], range: 8, water: true }]) : []),
           { sp: 'squirrel', n: 3, home: [GIANT[0], GIANT[1]], range: 30 },
           { sp: 'goat', n: 3, kids: 1, home: [-30, 60], range: 30 },
           { sp: 'hedgehog', n: 2, home: [50, 10], range: 30 },
@@ -1318,6 +1328,9 @@ const World = (() => {
         wildlife: [
           // a flock of dodos on the island (their real home was a tropical island)
           ...SP7([{ sp: 'dodo', n: 4, kids: 1, home: [ISL.x - 4, ISL.z - 4], range: 16 }]),
+          // round 20: brown pelicans resting on the beach and swimming in the lagoon (now and then they take off and
+          // glide along the shore: SPECIES soars)
+          ...SP7([{ sp: 'pelican', n: 3, kids: 1, home: [ISL.x + 6, ISL.z + 30], range: 9 }, { sp: 'pelican', n: 3, home: [ISL.x - 18, ISL.z + 52], range: 18, water: true }]),
           // bottlenose dolphin pods off the reef and by the south east channel (once the dolphin exists)
           ...(SPECIES.dolphin ? SP7([{ sp: 'dolphin', n: 4, kids: 1, home: [SEA[0] + 10, SEA[1] + 15], range: 55, water: true, depth: [2, 16] }, { sp: 'dolphin', n: 3, kids: 1, home: [ISL.x - 95, ISL.z - 90], range: 60, water: true, depth: [2, 20] }]) : []),
         ],
