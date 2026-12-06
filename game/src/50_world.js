@@ -596,6 +596,8 @@ const World = (() => {
           // a pair of stegosauruses with a baby and a pack of velociraptors
           ...SP7([{ sp: 'triceratops', n: 3, kids: 1, home: [70, -40], range: 40 }, { sp: 'stegosaurus', n: 2, kids: 1, home: [-70, 50], range: 40 },
             { sp: 'velociraptor', n: 4, kids: 1, home: [-60, -20], range: 35 }]),
+          // round 20: Archaeopteryxes in the trees near the dinosaurs
+          ...SP7([{ sp: 'archaeopteryx', n: 4, kids: 1, home: [-40, 10], range: 30 }]),
         ],
         ambient: [{ sp: 'parrot', w: 4 }, { sp: 'lizard', w: 3 }, { sp: 'frog', w: 2 }, { sp: 'snake', w: 2 }, { sp: 'turtle', w: 1, water: true }, { sp: 'otter', w: 1, water: true }],
         foods: { berries: 4, apple: 3, worm: 3, grass: 1, smallfish: 2, fish: 2, banana: 4, bugs: 3, twigs: 2, watermelon: 1, mushroom: 1, meat: 1, lettuce: 1, waterplants: 2, hyacinth: 2 },   // (round 15: manatee: water plants in the river and the lagoon; round 18: water hyacinth floating there too)
@@ -724,6 +726,8 @@ const World = (() => {
           ...SP7([{ sp: 'chinesedragon', n: 2, home: [22, 74], range: 120 }, { sp: 'chinesedragon', n: 2, kids: 1, home: [22, 74], range: 9 }]),
           // round 17: a few pterodactyls on a high island (they soar off now and then and glide back)
           ...SP7([{ sp: 'pterodactyl', n: 3, home: [100, 40], range: 12 }]),
+          // round 20: a pair of phoenixes and their chick on the highest island but one
+          ...SP7([{ sp: 'phoenix', n: 2, kids: 1, home: [-8, -120], range: 10 }]),
         ],
         ambient: [{ sp: 'parrot', w: 3 }, { sp: 'owl', w: 1 }, { sp: 'swan', w: 1 }],
         foods: { berries: 5, apple: 3, acorn: 1, worm: 1, grass: 2, seeds: 2, bugs: 2, carrot: 1, smallfish: 1 },
@@ -820,6 +824,8 @@ const World = (() => {
           ...SP7([{ sp: 'snowyowl', n: 2, home: [-50, 40], range: 45 }, { sp: 'snowyowl', n: 2, kids: 1, home: [30, 70], range: 40 }]),
           // round 17: ravens in the pine woods
           ...SP7([{ sp: 'raven', n: 4, kids: 1, home: [-25, -45], range: 50 }]),
+          // round 20: peregrine falcons on the high cliffs
+          ...SP7([{ sp: 'falcon', n: 2, kids: 1, home: [80, -176], range: 22 }]),
           // round 17: Pallas's cats on the rocky lower slopes of the mountains, a mother with her kitten among them
           ...SP7([{ sp: 'pallascat', n: 3, kids: 1, home: [35, -85], range: 35 }]),
         ],
@@ -1113,6 +1119,8 @@ const World = (() => {
           ...SP7([{ sp: 'snowyowl', n: 2, home: [-5, 5], range: 25 }]),
           // round 16: a puffin colony on the island's west bluffs (pufflings among them), and more out on the water below
           ...SP7([{ sp: 'puffin', n: 8, kids: 2, home: [-30, -10], range: 12 }, { sp: 'puffin', n: 5, home: [-64, -8], range: 16, water: true }]),
+          // round 20: herring gulls on the island and out on the water
+          ...SP7([{ sp: 'gull', n: 4, kids: 1, home: [-12, 10], range: 18 }, { sp: 'gull', n: 2, home: [-50, 20], range: 16, water: true }]),
         ],
         ambient: [...SP7([{ sp: 'polarbear', w: 2, ice: true }, { sp: 'narwhal', w: 3, water: true, kids: 1 }, { sp: 'puffin', w: 2, water: true }])],
         foods: { fish: 5, smallfish: 4, squid: 3, berries: 1, meat: 1, shrimp: 2, clam: 2, crab: 1 },   // (round 18: shrimp and clams on the sea floor, crabs on the beach)
@@ -1318,6 +1326,8 @@ const World = (() => {
         wildlife: [
           // a flock of dodos on the island (their real home was a tropical island)
           ...SP7([{ sp: 'dodo', n: 4, kids: 1, home: [ISL.x - 4, ISL.z - 4], range: 16 }]),
+          // round 20: herring gulls along the beach
+          ...SP7([{ sp: 'gull', n: 5, kids: 1, home: [ISL.x + 6, ISL.z + 27], range: 12 }]),
           // bottlenose dolphin pods off the reef and by the south east channel (once the dolphin exists)
           ...(SPECIES.dolphin ? SP7([{ sp: 'dolphin', n: 4, kids: 1, home: [SEA[0] + 10, SEA[1] + 15], range: 55, water: true, depth: [2, 16] }, { sp: 'dolphin', n: 3, kids: 1, home: [ISL.x - 95, ISL.z - 90], range: 60, water: true, depth: [2, 20] }]) : []),
         ],

@@ -431,6 +431,23 @@ SPECIES.dolphin.waters = 'reef';   // round 18: the dolphin's home world is the 
 SEX_LOOK.dolphin = { base: 'm', f: { size: 0.93 } };
 SHOP.push('dolphin');
 // round 18 (end)
+// ===== round 20: special birds (a phoenix, an Archaeopteryx, a peregrine falcon and a herring gull) =====
+// New flag, only on the falcon: stoop (flying high and holding Down it folds its wings and dives steeply, much faster
+// than any other flier: stoopWant, moveBody and poseBody in 60_actors, anim.stoop in 40_animals).
+Object.assign(SPECIES, {
+  falcon: { name: 'Peregrine falcon', many: 'Peregrine falcons', eats: ['meat', 'fish', 'smallfish'], fav: 'meat', fly: true, flySpeed: 14, hunter: true, stoop: true, outdoor: true, price: 900, egg: 0xD9A88A, eggSpeck: [0.55, 0.22, 0.12], baby: 'Eyass' },
+  gull: { name: 'Herring gull', many: 'Herring gulls', eats: ['fish', 'smallfish', 'crab', 'clam', 'shrimp', 'bread', 'hotdog', 'apple'], fav: 'fish', fly: true, swim: true, swimSpeed: 2.2, flySpeed: 11, outdoor: true, price: 300, egg: 0xA89E78, eggSpeck: [0.25, 0.2, 0.15], baby: 'Gull chick' },
+});
+// (a girl peregrine is bigger than a boy and looks the same)
+Object.assign(SEX_LOOK, { falcon: { base: 'm', f: { size: 1.15 } } });
+// The phoenix (Rosemary loves fiery animals): a magic bird of fire like the griffin; it hatches from a golden egg. The
+// Archaeopteryx, the "dinosaur bird": a clumsy flier that climbs tree trunks with its wing claws (climb).
+Object.assign(SPECIES, {
+  phoenix: { name: 'Phoenix', many: 'Phoenixes', eats: ['berries', 'apple', 'seeds', 'nectar'], fav: 'berries', fly: true, flySpeed: 13, outdoor: true, price: 1800, egg: 0xF0B040, eggSpeck: [0.85, 0.3, 0.1], baby: 'Phoenix chick' },
+  archaeopteryx: { name: 'Archaeopteryx', many: 'Archaeopteryxes', eats: ['bugs', 'meat', 'worm'], fav: 'bugs', fly: true, flySpeed: 8, climb: true, outdoor: true, price: 1200, egg: 0xEDE6D6, eggSpeck: [0.6, 0.55, 0.46], baby: 'Archaeopteryx chick' },
+});
+SHOP.push('phoenix', 'archaeopteryx', 'falcon', 'gull');
+// ===== round 20: special birds (end) =====
 // round 20: the Shop's Birds filter. Every bird in the game (the 24 from before round 20 and round 20's twenty, listed
 // here so the four round 20 helpers need no flag of their own); a later bird can also say bird: true in its SPECIES entry.
 const BIRD_IDS = ['duck', 'swan', 'chicken', 'owl', 'parrot', 'eagle', 'chickadee', 'cockatiel', 'cardinal', 'bluejay', 'hummingbird', 'toucan',

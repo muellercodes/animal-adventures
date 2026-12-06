@@ -683,6 +683,10 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     // faces: featherBladeCut's triangles face down) paler, toward that color, keeping the light and dark of the atlas
     // (the bars): a spread wing seen from below. No other species gives one, so their feather materials are as before.
     if (fs.under && !baby) { const u = linColor(fs.under[0]); m.userData.aa = { aaUnder: { value: new THREE.Vector4(u.r, u.g, u.b, fs.under[1]) } }; m.onBeforeCompile = featherUnderCompile; }
+    // round 20: fs.glow (the phoenix; no other bird has one): the atlas' brightest colors (its gold and orange edges and
+    // tips) light themselves, by the uniform fs.glow.u (rgb: the glow's color and strength, w: the brightness where it
+    // starts), which the species flickers
+    else if (fs.glow) { m.userData.aa = { aaGlow: fs.glow.u }; m.onBeforeCompile = featherGlowCompile; }
     const apply = () => { m.map = (baby ? mm.tex.babyFeather : mm.tex.feather) || null; m.normalMap = baby ? null : mm.tex.featherNormal || null; m.visible = !!m.map; m.needsUpdate = true; };
     if (mm.ready === mm.need) apply(); else mm.waiters.push(apply);
     return m;
@@ -695,6 +699,16 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       .replace('#include <map_fragment>', `#include <map_fragment>
   if (gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, aaUnder.rgb * clamp(0.45 + 4.0 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.0, 1.4), aaUnder.a);`);
     liftPatch(sh);   // (round 16)
+  }
+
+  // round 20 (the phoenix, fs.glow): the feather blades' own glow, from their brightness in the atlas
+  function featherGlowCompile(sh) {
+    Object.assign(sh.uniforms, this.userData.aa);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec4 aaGlow;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += aaGlow.rgb * diffuseColor.rgb * smoothstep(aaGlow.w, aaGlow.w + 0.3, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));`);
+    liftPatch(sh);
   }
 
   // ---------- module temps ----------
@@ -10050,6 +10064,10 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     // (drop: a share of the hip height), flippers out, pushing with its feet. runWings (ostrich): the wings held half
     // out, not beating, when it runs. All off for every other bird.
     const DV = P.dive || null, SL = P.slide || null, RWG = P.runWings || 0;
+    // round 20 (the peregrine falcon; no other bird has it): stoop { fold, roll, sweep }: diving in a stoop (st.stoop, 0..1,
+    // from moveBody) the wings fold back into a teardrop (fold: how far folded, roll: their angle, deg, sweep: swept back,
+    // rad) and stop beating
+    const STP = P.stoop || null;
     S.dive = 0; S.slide = 0;
     let diveN = null, surfN = null;
     let legH = 0.1;
@@ -10415,6 +10433,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
           f = lerp(lerp(f, 0.42, up2), 0.1, rf); fr += up2 * 62 * DEG + rf * (W.flap.amp * DEG * Math.cos(TAU * W.flap.rate * 0.8 * iaU) + 12 * DEG); sw2 += up2 * 0.25;
           f = Math.min(f, 1 - 0.12 * shk);
         }
+        if (STP && st.stoop > 0.001) { const q = st.stoop; f = lerp(f, STP.fold, q); fr = lerp(fr, STP.roll * DEG, q); sw2 = lerp(sw2, STP.sweep, q); }   // round 20
         wingPose(wl, wr, f, fr, twist, g, pb, spl, sw2);
         const s4 = ia(4) * sstep(0.2, 0.6, iaU) * (1 - sstep(1.6, 2.0, iaU)), s1 = ia(1) * 0.6;
         if (s4 + s1 > 0.001) {
@@ -12016,6 +12035,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
   COLLAR.stegosaurus = { part: 'neck', at: ['neck', 'neck2', 0.4], r: 1.2 };
   COLLAR.velociraptor = { part: 'neck', at: ['neck', 'neck2', 0.5] };
   COLLAR.pterodactyl = { part: 'neck', at: ['neck', 'neck2', 0.3] };
+  // ===== round 20: special birds (the eagle's neck band, as the raven's)
+  Object.assign(COLLAR, { phoenix: COLLAR.eagle, archaeopteryx: COLLAR.eagle, falcon: COLLAR.eagle, gull: COLLAR.eagle });
   // segments around the neck; how far up the fur shells the band rides (fraction of the visible fur length)
   const COLLAR_N = 20, COLLAR_LIFT = 0.8;
   // fuzz factor of a loft surface at arc s, angle th (same noise as buildLoft)
@@ -14321,6 +14342,312 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     };
   };
   // ===== round 17: prehistoric animals (end) =====
+
+  // ===== round 20: special birds (a phoenix, an Archaeopteryx, a peregrine falcon and a herring gull) =====
+  // All four are the bald eagle's skeleton at their own size (scaleBird, as the raven) with their own sculpts made from
+  // eagle.py (refit.py: tools/blender/phoenix.py, archaeopteryx.py, falcon.py, gull.py).
+  ids.push('phoenix', 'archaeopteryx', 'falcon', 'gull');
+  // round 20: the eagle's sculpted (atlas) wing reshaped after scaleBird: o.pl [inner, outer] the hand's primary
+  // lengths (times the eagle's), o.pw their widths, o.sp [inner, outer] their spread in the open wing (deg; the eagle's
+  // is [66, -6], fingers far apart), o.sl the secondaries' lengths, o.cl the coverts' lengths. The feather bones are the
+  // eagle's (f0..f2 tertials, f3..f8 secondaries, f9..f15 primaries); each bone's fold turn takes the new spread back,
+  // so the folded wing lies as the eagle's does.
+  function reEagleWing(s, o) {
+    const W = s.modelSpec.anim.wing;
+    const dSp = (k) => (k >= 9 && k <= 15 && o.sp ? lerp(o.sp[0], o.sp[1], (k - 9) / 6) - lerp(66, -6, (k - 9) / 6) : 0);
+    W.fb.forEach((b, i) => { b.d -= dSp(i) * DEG; });
+    const f0 = s.feathers;
+    s.feathers = (rest, md) => {
+      const f = f0(rest, md);
+      if (md) f.list = f.list.map((b) => {
+        const m = /^f(\d+)L$/.exec(b.bone);
+        if (!m) return b;
+        const k = +m[1], u = (k - 9) / 6, c = b.cell[0], out = Object.assign({}, b);
+        if (k >= 9) { out.yaw = b.yaw + dSp(k) * DEG; if (c < 0.01) { out.len = b.len * lerp(o.pl[0], o.pl[1], u); out.wid = b.wid * (o.pw || 1); } else out.len = b.len * (o.cl || 1); }
+        else if (k >= 3) out.len = b.len * (c > 0.1 && c < 0.15 ? o.sl || 1 : o.cl || 1);
+        return out;
+      });
+      return f;
+    };
+  }
+  const eagleFlap = (s, fl) => { for (const w of new Set([s.anim.wing, s.modelSpec.anim.wing])) w.flap = Object.assign({}, w.flap, fl); };
+
+  // ===== PEREGRINE FALCON =====
+  // About 40 cm (a girl about 46: SEX_LOOK size), the eagle's body at 0.5 with the falcon's own head: a short, deeply
+  // hooked blue-gray bill with a dark tip over a yellow cere, a big dark eye in a bare yellow ring, the black helmet and
+  // broad moustache stripe on white cheeks and throat; a slate blue-gray back and wings barred darker, white underparts
+  // finely barred black, a barred tail; yellow feet with long toes and black talons. Long, narrow, pointed wings (the
+  // primaries close together, no fingers). It flies with quick stiff beats and glides (fstyle 'soar' with short glides
+  // and many beats) and stoops (anim.stoop and SPECIES stoop: diving from high up it folds its wings into a teardrop
+  // and speeds up a lot). The eyass (chick): white down.
+  SPEC.falcon = () => {
+    const k = 0.5, s = scaleBird(SPEC.eagle(), k), S3 = (a) => a.map((v) => v * k);
+    const K = { slate: hex(0x5A6470), slateDk: hex(0x30363E), black: hex(0x1A1C20), white: hex(0xF2F0EA), bar: hex(0x34363A), yellow: hex(0xF2C230) };
+    delete s.anim.grab;
+    eagleFlap(s, { amp: 34, rate: 4.4, upFold: 0.22, twist: 6, glide: 1.0 });
+    Object.assign(s.anim, { standPitch: -0.5, walk: 0.5, run: 1.4, waddle: 0.06, soar: { climb: 0.6, every: 2.6, beats: 7 }, fl: { splay: 3, sweep: 6 },
+      lookPeriod: 2.0, lookRate: 7, headBob: 0.4, stoop: { fold: 0.74, roll: 4, sweep: 0.5 } });
+    s.eyes = [Object.assign(s.eyes[0], { iris: 0x1E140C, irisR: 0.95, pupilR: 0.5, rim: 0x0A0806, babyIris: 0x1E140C })];
+    reEagleWing(s, { pl: [0.8, 1.14], pw: 0.78, sp: [34, 4], sl: 0.8, cl: 0.85 });
+    const f1 = s.feathers;
+    s.feathers = (rest, md) => {
+      const f = f1(rest, md);
+      // a narrow, square-ended tail of 12 barred feathers under blue-gray coverts
+      f.list = f.list.filter((b) => b.bone !== 'tail').concat(
+        tailFan('tail', S3([0, 0.262, -0.19]), md ? 12 : 10, 0.3 * k, (md ? 0.07 : 0.06) * k, 14, -3, 5, { dx: 0.04 * k, dy: 0.01 * k, dz: 0.01 * k, roll: 12, taper: 0.04, curl: 0.03, tip: md ? undefined : 0.5 }),
+        tailFan('tail', S3([0, 0.272, -0.17]), 7, 0.13 * k, 0.07 * k, 22, 4, 6, { dx: 0.035 * k, taper: 0.15, curl: 0.04, tip: md ? undefined : 0.8 }));
+      f.paint = (u, t, C) => { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); vane(s2, t, C, kk === 0 ? K.slateDk : K.slate, K.slate, K.bar); };
+      f.babyPaint = downFeather(hex(0xF4F2EC), hex(0xE6E0D6), null);
+      return f;
+    };
+    s.paint = (P, C) => {
+      cset(C, P.part === 'head' ? K.black : K.white);
+      if (P.part === 'body' || P.part === 'wcov') { cmix(C, K.slate, sstep(0.0, 0.5, P.ny)); cmix(C, K.bar, sstep(0.7, 0.9, Math.sin(P.y * 900)) * sstep(0.2, -0.3, P.ny) * 0.6); }
+      if (P.part === 'leg') cset(C, P.y < 0.035 ? K.yellow : K.white);
+      C.ro = 0.8;
+    };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0xE8D890) : hex(0xF4F2EC)); C.ro = 0.95; };
+    return s;
+  };
+
+  // ===== HERRING GULL =====
+  // About 60 cm, the eagle's body at 0.72 (as the raven) with the gull's own head: a rounded white head, a stout yellow
+  // bill with a red spot near the tip of the lower bill and a little hook, a pale yellow eye; white head and body, a pale
+  // gray back and wings, black wingtips with white spots, a square white tail, short pink legs and webbed feet. Long,
+  // pointed wings; it soars and hangs in the wind (fstyle 'soar' with long glides), walks, swims (floating high, like the
+  // puffin). The chick: gray-brown speckled down.
+  SPEC.gull = () => {
+    const k = 0.72, s = scaleBird(SPEC.eagle(), k), S3 = (a) => a.map((v) => v * k);
+    const K = { white: hex(0xF4F4F2), gray: hex(0xA8B4BE), grayDk: hex(0x8A96A2), black: hex(0x1C1C1E), pink: hex(0xE0A8A0), yellow: hex(0xF0C838) };
+    delete s.anim.grab;
+    eagleFlap(s, { amp: 40, rate: 2.7, upFold: 0.3, twist: 7, glide: 2.0 });
+    Object.assign(s.anim, { standPitch: -0.36, walk: 0.7, run: 1.9, waddle: 0.1, soar: { climb: 0.8, every: 5.5, beats: 4 }, fl: { splay: 2 },
+      floatDepth: 0.065, swimPitch: 0.36, swimElev: [44, -6], paddleY: 0.3, paddleZ: 0.3, swimTail: 0.12, lookPeriod: 2.4, lookRate: 5 });
+    s.eyes = [Object.assign(s.eyes[0], { iris: 0xEEE6B0, irisR: 0.9, pupilR: 0.32, rim: 0xD84030, babyIris: 0x2A2018 })];
+    reEagleWing(s, { pl: [0.86, 1.22], pw: 0.8, sp: [38, 2], sl: 0.85, cl: 0.9 });
+    const f1 = s.feathers;
+    s.feathers = (rest, md) => {
+      const f = f1(rest, md);
+      // a short square white tail
+      f.list = f.list.filter((b) => b.bone !== 'tail').concat(
+        tailFan('tail', S3([0, 0.262, -0.19]), md ? 12 : 10, 0.24 * k, (md ? 0.08 : 0.07) * k, 16, -3, 5, { dx: 0.045 * k, dy: 0.01 * k, dz: 0.01 * k, roll: 12, taper: 0.0, curl: 0.03, tip: md ? undefined : 0.5 }),
+        tailFan('tail', S3([0, 0.272, -0.17]), 7, 0.12 * k, 0.075 * k, 24, 4, 6, { dx: 0.04 * k, taper: 0.15, curl: 0.04, tip: md ? undefined : 0.8 }));
+      f.paint = (u, t, C) => { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); if (kk === 0) { vane(s2, t, C, K.gray, K.gray, K.grayDk); cmix(C, K.black, sstep(0.55, 0.7, t)); } else vane(s2, t, C, kk >= 5 ? K.white : K.gray, K.white, K.grayDk); };
+      f.babyPaint = downFeather(hex(0x8A8276), hex(0xA49C90), hex(0x4A443C));
+      return f;
+    };
+    s.paint = (P, C) => {
+      cset(C, K.white);
+      if (P.part === 'body' || P.part === 'wcov') cmix(C, K.gray, sstep(0.25, 0.6, P.ny) * sstep(0.2, 0.1, P.z));
+      if (P.part === 'leg') cset(C, P.y < 0.04 ? K.pink : K.white);
+      C.ro = 0.75;
+    };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0x8A7E78) : hex(0x8E8678)); cmix(C, hex(0x3E3830), sstep(0.7, 0.85, noise(P.x * 300, P.y * 300, P.z * 300)) * 0.6); C.ro = 0.95; };
+    return s;
+  };
+
+  // ===== PHOENIX =====
+  // Rosemary loves fiery animals (she named the winged cat the Flying lava). A big, real-looking bird of fire, built like
+  // a long-tailed pheasant crossed with an eagle: the bald eagle's body at 0.9 of its size, crimson and scarlet shading
+  // to orange and gold, a golden head with a crest of golden feathers (the crest bone, raised when happy, as the
+  // cardinal's), a slimmer golden hooked bill, wings with gold coverts and flame-orange flight feathers, and long flowing
+  // tail plumes of red, orange and gold with two long streamers in the middle. Its feather edges glow like embers
+  // (feathers.glow: the atlas' gold and orange light themselves, flickering slowly), it trails a few sparks when it
+  // flies, and asleep it settles into a glowing nest of embers and wakes in a burst of sparks (spec.extend: phoenixFx).
+  // The chick: fluffy golden orange down with a glowing tail tip. It soars like the eagle.
+  SPEC.phoenix = () => {
+    const k = 0.9, s = scaleBird(SPEC.eagle(), k), S3 = (a) => a.map((v) => v * k);
+    const K = { red: hex(0xB81C10), scarlet: hex(0xE2361A), orange: hex(0xF27C1C), gold: hex(0xF6C442), crimson: hex(0x8A0E14) };
+    delete s.anim.grab;
+    s.bones.push(['crest', 'head', ...S3([0, 0.428, 0.204])]);
+    Object.assign(s.anim, { crest: 'crest', crestHappy: 0.45, crestSleep: 0.5, crestFly: -0.35, soar: { climb: 0.7, every: 6, beats: 3 }, lookPeriod: 3, lookRate: 4, standTail: 0.12, flyTail: 0.06 });
+    eagleFlap(s, { amp: 44, rate: 2.2 });
+    reEagleWing(s, { pl: [0.95, 1.05], pw: 0.92, sp: [60, 0], sl: 1.0 });
+    // (the ember glow's color and brightness threshold, shared by every phoenix's feather material; phoenixFx flickers it)
+    s.glowU = { value: new THREE.Vector4(1.4, 0.62, 0.2, 0.3) };
+    const f1 = s.feathers;
+    s.feathers = (rest, md) => {
+      const f = f1(rest, md);
+      const crest = [];
+      for (let i = 0; i < 9; i++) {
+        const u = i / 8, sd = i % 2 ? 1 : -1;
+        crest.push({ bone: 'crest', base: S3([sd * 0.002, lerp(0.418, 0.43, Math.sin(PI * u)), lerp(0.236, 0.17, u)]), yaw: (90 + sd * lerp(4, 12, u)) * DEG, pitch: lerp(14, 26, u) * DEG, roll: sd * 70 * DEG,
+          len: lerp(0.05, 0.1, Math.sin(PI * Math.min(1, u * 1.2)) * 0.6 + u * 0.4) * k, wid: 0.016 * k, curl: -0.1, tip: 0.3, cell: fcell(6) });
+      }
+      f.list = f.list.filter((b) => b.bone !== 'tail').concat(
+        // long flowing plumes, the middle ones longest, drooping a little, under gold coverts; two long streamers
+        tailFan('tail', S3([0, 0.262, -0.19]), md ? 14 : 10, 0.7, 0.075, 34, -8, 5, { dx: 0.05, dy: 0.012, dz: 0.012, roll: 16, taper: 0.4, droop: 6, curl: 0.14, tip: md ? undefined : 0.5 }),
+        [{ bone: 'tail', mirror: true, base: S3([0.012, 0.266, -0.2]), yaw: 87 * DEG, pitch: -12 * DEG, roll: 10 * DEG, len: 1.05, wid: 0.05, curl: 0.24, tip: md ? undefined : 0.4, cell: fcell(6) }],
+        tailFan('tail', S3([0, 0.272, -0.17]), 9, 0.2, 0.075, 30, 4, 7, { dx: 0.045, taper: 0.2, curl: 0.05, tip: md ? undefined : 0.8 }),
+        crest);
+      f.glow = { u: s.glowU };
+      f.paint = (u, t, C) => { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); vane(s2, t, C, kk === 7 || kk === 2 || kk === 3 ? K.gold : kk === 0 ? K.orange : K.scarlet, K.gold, K.red); if (kk >= 5) cmix(C, K.red, sstep(0.5, 1, t)); };
+      f.babyPaint = downFeather(hex(0xF4B048), hex(0xFAD078), null);
+      return f;
+    };
+    s.paint = (P, C) => {
+      cset(C, K.scarlet);
+      cmix(C, K.crimson, sstep(-0.1, -0.8, P.ny) * 0.6);
+      if (P.part === 'head') cset(C, K.gold);
+      if (P.part === 'body') cmix(C, K.orange, sstep(0.27, 0.34, P.y) * sstep(0.1, 0.15, P.z));
+      if (P.part === 'wcov') cset(C, K.gold);
+      if (P.part === 'leg') cset(C, P.y < 0.06 ? hex(0xC89A30) : K.orange);
+      C.ro = 0.7;
+    };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0xD8B060) : hex(0xF2B048)); cmix(C, hex(0xFAD480), sstep(0.0, 0.8, P.ny) * 0.4); C.ro = 0.95; };
+    s.extend = phoenixFx;
+    return s;
+  };
+  // round 20: the phoenix's fire (spec.extend). Its feather edges' ember glow flickers (the shared aaGlow uniform); it
+  // trails a few sparks when it flies; asleep, a nest of glowing ember lumps rises round it with sparks drifting up;
+  // waking, a burst of sparks. The sparks are one small additive Points pool per phoenix (48), kept in the world's frame
+  // (each frame turned into the rig's own) so they hang behind it as it flies on. Nothing here is shown in a menu picture
+  // (the pool and the nest start hidden).
+  let sparkTex = null;
+  function phoenixFx(R, A, rig) {
+    const T = THREE, N = 48, root = R.root, B = R.bones, glow = A.spec.glowU;
+    if (!sparkTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 32;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(0.25, 'rgba(255,205,100,0.9)'); gr.addColorStop(0.6, 'rgba(255,95,20,0.32)'); gr.addColorStop(1, 'rgba(255,40,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32); sparkTex = new T.CanvasTexture(c);
+    }
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), wp = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N).fill(1);
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
+    const pts = new T.Points(geo, new T.PointsMaterial({ size: 0.075, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    pts.frustumCulled = false; pts.visible = false; root.add(pts);
+    // the nest: 18 flattened ember lumps in a ring round where it sits (rig units)
+    const lump = new T.IcosahedronGeometry(1, 0).toNonIndexed(), lp = lump.attributes.position.array, np = [], m4 = new T.Matrix4(), v = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + hash3(i, 3, 7) * 0.3, r = 0.2 + 0.05 * hash3(i, 5, 7), s3 = 0.03 + 0.025 * hash3(i, 9, 7);
+      m4.compose(v.set(Math.cos(a) * r, s3 * 0.35, Math.sin(a) * r), q.setFromEuler(e.set(hash3(i, 1, 2) * 3, hash3(i, 2, 2) * 3, 0)), new T.Vector3(s3 * 1.3, s3 * 0.7, s3));
+      for (let j = 0; j < lp.length; j += 3) { v.set(lp[j], lp[j + 1], lp[j + 2]).applyMatrix4(m4); np.push(v.x, v.y, v.z); }
+    }
+    const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(np, 3)); ng.computeVertexNormals();
+    const nm = new T.MeshStandardMaterial({ color: 0x2A0C06, emissive: 0xFF5A14, emissiveIntensity: 1, roughness: 0.9, flatShading: true });
+    const nest = new T.Mesh(ng, nm); nest.visible = false; root.add(nest);
+    const inv = new T.Matrix4(), tmp = new T.Vector3();
+    let next = 0, sl = 0, was = 'ground', clock = 0, seed = (R.rnd * 1e6) | 0;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const spawn = (lx, ly, lz, vx, vy, vz, lf) => {
+      let i = 0; while (i < N && life[i] > 0) i++;
+      if (i === N) return;
+      tmp.set(lx, ly, lz).applyMatrix4(root.matrixWorld);
+      wp[i * 3] = tmp.x; wp[i * 3 + 1] = tmp.y; wp[i * 3 + 2] = tmp.z; vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz; life[i] = max[i] = lf;
+    };
+    const at = (bone, out) => rootPos(bone, root, out);
+    return (dt, st) => {
+      clock += dt;
+      const t = st.t || clock, mode = st.mode || 'ground';
+      // the ember flicker (every phoenix sets the same value)
+      const fk = 0.82 + 0.12 * Math.sin(t * 1.7) + 0.06 * Math.sin(t * 5.3 + 1.3);
+      glow.value.set(1.4 * fk, 0.62 * fk, 0.2 * fk, 0.3);
+      root.updateWorldMatrix(true, false);
+      sl = damp(sl, mode === 'sleep' ? 1 : 0, mode === 'sleep' ? 1.2 : 4, dt);
+      nest.visible = sl > 0.02;
+      if (nest.visible) { nest.scale.set(1, sl, 1); nm.emissiveIntensity = (0.55 + 0.45 * fk) * sl; }
+      // new sparks: from the tail and the wingtips in flight, rising from the nest asleep, a burst on waking
+      if (mode === 'fly') {
+        next -= dt;
+        while (next <= 0) {
+          next += 1 / 14;
+          const bn = rand() < 0.5 ? B.tail : rand() < 0.5 ? B.whandL : B.whandR;
+          at(bn, tmp);
+          spawn(tmp.x + (rand() - 0.5) * 0.12, tmp.y + (rand() - 0.5) * 0.08, tmp.z - 0.1 - rand() * 0.2, (rand() - 0.5) * 0.4, 0.3 + rand() * 0.5, (rand() - 0.5) * 0.4, 0.5 + rand() * 0.6);
+        }
+      } else if (sl > 0.5) {
+        next -= dt;
+        while (next <= 0) { next += 0.35; const a = rand() * TAU; spawn(Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2, (rand() - 0.5) * 0.1, 0.35 + rand() * 0.3, (rand() - 0.5) * 0.1, 0.8 + rand() * 0.6); }
+      }
+      if (was === 'sleep' && mode !== 'sleep') {
+        at(B.hips, tmp);
+        const hx = tmp.x, hy = tmp.y, hz = tmp.z;
+        for (let i = 0; i < 30; i++) { const a = rand() * TAU, u = rand(); spawn(hx, hy, hz, Math.cos(a) * (0.8 + u), 1.0 + rand() * 1.4, Math.sin(a) * (0.8 + u), 0.6 + rand() * 0.6); }
+      }
+      was = mode;
+      // move, fade and place the live sparks (world frame to the rig's frame)
+      let any = false;
+      inv.copy(root.matrixWorld).invert();
+      for (let i = 0; i < N; i++) {
+        const j = i * 3;
+        if (life[i] > 0) {
+          life[i] -= dt;
+          wp[j] += vel[j] * dt; wp[j + 1] += vel[j + 1] * dt; wp[j + 2] += vel[j + 2] * dt;
+          vel[j] *= 1 - 1.5 * dt; vel[j + 2] *= 1 - 1.5 * dt; vel[j + 1] = vel[j + 1] * (1 - 1.2 * dt) + 0.25 * dt;
+          const f = Math.max(0, life[i] / max[i]), b = f * f * (0.7 + 0.3 * Math.sin(t * 30 + i));
+          tmp.set(wp[j], wp[j + 1], wp[j + 2]).applyMatrix4(inv);
+          pos[j] = tmp.x; pos[j + 1] = tmp.y; pos[j + 2] = tmp.z;
+          col[j] = b; col[j + 1] = b * (0.45 + 0.4 * f); col[j + 2] = b * 0.15 * f;
+          any = true;
+        } else if (col[j] !== 0) { col[j] = col[j + 1] = col[j + 2] = 0; }
+      }
+      pts.visible = any;
+      if (any) { geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; }
+    };
+  }
+
+  // ===== ARCHAEOPTERYX =====
+  // The "dinosaur bird", about 50 cm long with its tail: the eagle's body at 0.5 of its size (as the falcon) with the
+  // Archaeopteryx's own parts: a long snout of jaws with small sharp teeth (no beak), three clawed fingers sticking out
+  // of each wing's front edge, a long bony tail with feathers in pairs down both sides (feather blades on the tail bone;
+  // the sculpt's bony tail is skinned to it), feathered legs and scaly, reptile-like feet. Black and dark gray feathers.
+  // A clumsy flier: it flaps hard and glides (fstyle 'soar' with short glides). It climbs tree trunks (SPECIES climb;
+  // spec.extend: archClimb holds it to the bark, body upright, tail pressed to the trunk, wings a little open with the
+  // claws forward). The chick: the same shape, fluffier, with a short tail.
+  SPEC.archaeopteryx = () => {
+    const k = 0.5, s = scaleBird(SPEC.eagle(), k), S3 = (a) => a.map((v) => v * k);
+    const K = { black: hex(0x18181A), gray: hex(0x34363A), skin: hex(0x3A3634), tooth: hex(0xE8E0CC) };
+    delete s.anim.grab;
+    eagleFlap(s, { amp: 52, rate: 3.6, upFold: 0.18, twist: 5, glide: 2.5 });
+    Object.assign(s.anim, { standPitch: -0.22, walk: 0.55, run: 1.8, waddle: 0.05, soar: { climb: 0.5, every: 2.2, beats: 6 }, fl: { splay: 4, bob: 0.06 },
+      lookPeriod: 1.6, lookRate: 8, headBob: 0.5, tailWag: 0.1, standTail: 0.04, flyTail: 0.0 });
+    s.baby.tail = 0.45;
+    s.eyes = [Object.assign(s.eyes[0], { iris: 0xC88A2A, irisR: 0.9, pupilR: 0.4, rim: 0x5A3A10, babyIris: 0xC88A2A })];
+    reEagleWing(s, { pl: [0.9, 0.88], pw: 1.0, sp: [72, 26], sl: 1.0 });
+    const f1 = s.feathers;
+    s.feathers = (rest, md) => {
+      const f = f1(rest, md), tl = [];
+      // the long bony tail's feathers, a pair on each vertebra down both sides, longer toward the end, the last pair
+      // pointing nearly straight back
+      for (let i = 0; i < 13; i++) {
+        const u = i / 12;
+        tl.push({ bone: 'tail', mirror: true, base: S3([0.007 * (1 - u * 0.5), lerp(0.262, 0.248, u), lerp(-0.21, -0.6, u)]), yaw: lerp(42, 80, u * u) * DEG, pitch: -3 * DEG, roll: 8 * DEG,
+          len: lerp(0.07, 0.15, Math.sqrt(u)) * k, wid: lerp(0.026, 0.034, u) * k, curl: 0.04, tip: md ? undefined : 0.5, cell: fcell(5) });
+      }
+      f.list = f.list.filter((b) => b.bone !== 'tail').concat(tl);
+      f.paint = (u, t, C) => { const kk = Math.floor(u * FNC), s2 = fract(u * FNC); vane(s2, t, C, kk === 0 ? K.black : K.gray, K.gray, K.black); };
+      f.babyPaint = downFeather(hex(0x3A3A3C), hex(0x4E4E52), null);
+      return f;
+    };
+    s.paint = (P, C) => { cset(C, K.black); cmix(C, K.gray, sstep(0.2, 0.8, noise(P.x * 200, P.y * 200, P.z * 200)) * 0.5); if (P.part === 'leg') cset(C, P.y < 0.04 ? K.skin : K.black); C.ro = 0.8; };
+    s.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? K.skin : hex(0x3C3C40)); C.ro = 0.95; };
+    s.extend = archClimb;
+    return s;
+  };
+  // round 20: the Archaeopteryx up a tree trunk (spec.extend; the bird animator stands it as on the ground and poseBody
+  // turns the whole rig belly-in to the bark). Here the body leans in to the trunk (the legs keep their angle, so the
+  // feet stay on the bark), the neck reaches up along it, the tail is pressed to the bark below and the wings open a
+  // little, hands forward, as if the claws grip.
+  function archClimb(R) {
+    const B = R.bones, T = THREE, X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
+    const q = new T.Quaternion(), qh = new T.Quaternion(), qi = new T.Quaternion();
+    let k = 0;
+    return (dt, st) => {
+      k = damp(k, st.mode === 'climb' ? 1 : 0, 8, dt);
+      if (k < 0.002) return;
+      qh.copy(B.hips.quaternion);
+      q.setFromAxisAngle(X, 0.55 * k); B.hips.quaternion.premultiply(q);
+      // (the thighs turned back by as much, in the hips' frame)
+      qi.copy(qh).invert(); q.setFromAxisAngle(X, -0.55 * k); q.premultiply(qi).multiply(qh);
+      B.thighL.quaternion.premultiply(q); B.thighR.quaternion.premultiply(q);
+      B.neck.quaternion.premultiply(q.setFromAxisAngle(X, 0.45 * k));
+      B.head.quaternion.premultiply(q.setFromAxisAngle(X, -0.5 * k));
+      B.tail.quaternion.premultiply(q.setFromAxisAngle(X, -0.5 * k));
+      B.wingL.quaternion.premultiply(q.setFromAxisAngle(Z, -0.35 * k)); B.wingR.quaternion.premultiply(q.setFromAxisAngle(Z, 0.35 * k));
+    };
+  }
+  // ===== round 20: special birds (end) =====
 
   // opts.sex ('m' or 'f', round 12): a boy or a girl, with that one's own sculpt and horns where SEX_LOOK says so
   function build(id, opts) {
