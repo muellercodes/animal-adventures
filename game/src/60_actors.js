@@ -37,6 +37,9 @@ Object.assign(FEAR, { kingcobra: 1.2, rattlesnake: 1.2, anaconda: 3, pallascat: 
 // round 17: a triceratops and a stegosaurus stand their ground (horns, spikes), velociraptors dash off, pterodactyls
 // take off
 Object.assign(FEAR, { triceratops: 0, stegosaurus: 0, velociraptor: 5, pterodactyl: 5 });
+// round 20: water birds (a goose stands its ground and hisses at first, a heron and a loon are wary)
+Object.assign(UPRIGHT, { goose: 1, mandarin: 1, loon: 1, heron: 1, pelican: 1 });
+Object.assign(FEAR, { goose: 2, mandarin: 4.5, loon: 5, heron: 6, pelican: 4 });
 // extra bump circles along a long body: [how far ahead of the body's middle, as a part of its length; radius, as a part
 // of its radius]. A brachiosaurus's middle is at its shoulders: the trunk runs back from there to its hips and tail
 // (its neck is high up, so fences pass under it)
@@ -1093,7 +1096,7 @@ const Wild = {
       b.callT = (b.callT === undefined ? 5 + Math.random() * 40 : b.callT) - dt;
       if (b.callT <= 0) {
         b.callT = 18 + Math.random() * 40; if (b.mode !== 'sleep' && G.sound && (!P || P.room === b.room)) G.sound.wildCall(b, camPos, G.camYaw || 0);
-        if (sp.display && b.mode === 'ground') { b.alert = 3; b.alertYaw = b.yaw; }   // round 17: it shows off as it calls
+        if (sp.display && sp.display !== 'hiss' && b.mode === 'ground') { b.alert = 3; b.alertYaw = b.yaw; }   // round 17: it shows off as it calls (round 20: a goose honks with its head up instead)
         if (b.mode !== 'sleep') b.callAt = G.t;   // round 19: a bird lifts its head to call (st.call)
       }
       const c = { dx: 0, dz: 0, want: 0 };
@@ -1115,7 +1118,7 @@ const Wild = {
         if (b.mode === 'sleep' && d < fr * 0.6) b.mode = 'ground';
         // round 17: a king cobra or a rattlesnake shows off at something big near it, facing it; and your own one at a
         // big wild animal near it
-        if (sp.display && P.sp !== b.sp && !pAir && !P.room && b.mode === 'ground' && d < 3 + m.length * 0.6 && P.m.height > m.height * 3) { b.alert = 2.5; b.alertYaw = Math.atan2(P.pos.x - b.pos.x, P.pos.z - b.pos.z); }
+        if (sp.display && P.sp !== b.sp && !pAir && !P.room && b.mode === 'ground' && d < 3 + m.length * 0.6 && P.m.height > m.height * (sp.display === 'hiss' ? 1.5 : 3)) { b.alert = 2.5; b.alertYaw = Math.atan2(P.pos.x - b.pos.x, P.pos.z - b.pos.z); }
         if (psp.display && P.sp !== b.sp && !P.room && b.room === P.room && P.mode === 'ground' && d < 3 + P.m.length * 0.6 && m.height > P.m.height * 3) P.alert = 2;
         if (d < fr && b.state !== 'flee' && b.state !== 'flyaway' && b.state !== 'tree' && b.state !== 'ride' && b.mode !== 'sleep') {   // (round 18: not riding alongside)
           const t = canClimb(b) && !b.pen ? G.world.treeNear(b.pos.x, b.pos.z, 7) : null;

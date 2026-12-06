@@ -1,0 +1,70 @@
+{
+ "v": 2,
+ "id": "mandarinf",
+ "base": "mandarin",
+ "maps": {
+  "color": "mandarinf-color.webp",
+  "feather": "mandarinf-feather.webp",
+  "featherNormal": "mandarinf-feathernrm.webp"
+ },
+ "srgb": [
+  "feather"
+ ],
+ "eye": {
+  "p": [
+   0.01342,
+   0.30693,
+   0.14001
+  ],
+  "r": 0.00351,
+  "dir": [
+   0.9324,
+   0.2005,
+   0.3008
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 2758152,
+  "irisR": 0.9,
+  "pupilR": 0.42,
+  "rim": 920070,
+  "lidCol": 9473416,
+  "babyLidCol": 3813408
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.55
+  ],
+  "babyAt": 0.8,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.2812,
+  0.1715
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 8023646,
+ "look": "hen"
+}
