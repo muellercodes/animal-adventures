@@ -631,6 +631,58 @@ const Sound = (() => {
         break;
       }
       // ===== round 20: small and pet birds (end) =====
+      // ===== round 20: special birds =====
+      // peregrine falcon: a harsh, rapid "kak-kak-kak-kak" (an eyass's thin, wheezy begging whine)
+      case 'falcon': {
+        if (k > 1) { T({ t, f: 2600, f2: 3000, dur: 0.5, a: 0.04, type: 'sawtooth', bp: 3000, q: 3, vib: 22, vibAmt: 120, vol: vol * 0.3 }); noise({ t, f: 4000, q: 2, dur: 0.45, vol: vol * 0.12, pan }); break; }
+        const n = 6 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < n; i++) {
+          const t0 = t + i * 0.13;
+          T({ t: t0, f: 1500, f2: 1250, dur: 0.075, a: 0.004, type: 'sawtooth', bp: 2200, q: 2.4, vib: 60, vibAmt: 90, vol: vol * 0.7 });
+          T({ t: t0, f: 3000, f2: 2600, dur: 0.06, a: 0.003, type: 'square', bp: 3400, q: 3, vol: vol * 0.16 });
+          noise({ t: t0, f: 2600, q: 1.6, dur: 0.05, vol: vol * 0.18, pan });
+        }
+        break;
+      }
+      // herring gull: the loud laughing "kyow-kyow-kyow", a long call first and then quicker shorter ones (a chick peeps)
+      case 'gull': {
+        if (k > 1) { for (let i = 0; i < 3; i++) T({ t: t + i * 0.2, f: 2400, f2: 2900, dur: 0.1, vol: vol * 0.35 }); break; }
+        const n = 5 + Math.floor(Math.random() * 3);
+        let tc = t;
+        for (let i = 0; i < n; i++) {
+          const d = i === 0 ? 0.42 : 0.2 - i * 0.008, f = i === 0 ? 1050 : 1250 - i * 25;
+          T({ t: tc, f: f * 0.9, f2: f * 1.25, glide: d * 0.35, dur: d, a: 0.02, type: 'sawtooth', bp: 1800, q: 1.8, vib: 26, vibAmt: 40, vol: vol * 0.62 });
+          T({ t: tc + d * 0.35, f: f * 1.25, f2: f * 0.8, dur: d * 0.65, type: 'triangle', vol: vol * 0.3 });
+          noise({ t: tc, f: 2400, q: 1.4, dur: d * 0.8, vol: vol * 0.1, pan });
+          tc += d + (i === 0 ? 0.18 : 0.07);
+        }
+        break;
+      }
+      // phoenix: a clear rising song, bell-like whistles climbing higher with a shimmer, ending on a long high note (a
+      // chick's bright rising chirps)
+      case 'phoenix': {
+        if (k > 1) { for (let i = 0; i < 4; i++) T({ t: t + i * 0.16, f: 1800 + i * 200, f2: 2600 + i * 250, dur: 0.1, a: 0.01, vol: vol * 0.4 }); break; }
+        const notes = [[660, 0.22], [784, 0.22], [880, 0.26], [1047, 0.3], [1319, 0.75]];
+        let tc = t;
+        for (const [f, d] of notes) {
+          T({ t: tc, f: f * 0.97, f2: f * 1.02, glide: 0.06, dur: d, a: 0.02, vib: 6, vibAmt: f * 0.012, vol: vol * 0.55 });
+          T({ t: tc, f: f * 2, dur: d * 0.8, a: 0.02, vol: vol * 0.16 });
+          T({ t: tc, f: f * 3.01, dur: d * 0.5, a: 0.01, vol: vol * 0.06 });
+          tc += d * 0.85;
+        }
+        break;
+      }
+      // Archaeopteryx: a hissing chirp, a reptile's hiss under a short squeaky chirp, twice (a chick's tiny squeaks)
+      case 'archaeopteryx': {
+        if (k > 1) { for (let i = 0; i < 3; i++) { T({ t: t + i * 0.14, f: 3200, f2: 2600, dur: 0.06, type: 'triangle', vol: vol * 0.35 }); noise({ t: t + i * 0.14, f: 5000, q: 2, dur: 0.06, vol: vol * 0.12, pan }); } break; }
+        for (let i = 0; i < 2; i++) {
+          const t0 = t + i * 0.38;
+          noise({ t: t0, f: 4200, f2: 3000, q: 1.2, dur: 0.28, a: 0.02, vol: vol * 0.45, pan });
+          T({ t: t0 + 0.04, f: 2100, f2: 2900, glide: 0.05, dur: 0.12, a: 0.005, type: 'sawtooth', bp: 2600, q: 2.5, vib: 50, vibAmt: 120, vol: vol * 0.4 });
+        }
+        break;
+      }
+      // ===== round 20: special birds (end) =====
     }
   }
 

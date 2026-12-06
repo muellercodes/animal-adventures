@@ -110,7 +110,9 @@ function followCamera(dt) {
   if (R.hatch) { minD = Math.max(minD, R.hatch.sp === 'butterfly' ? 0.45 : 1.1); }
   if (R.pupa) { minD = Math.max(minD, 0.5); fy0 = b.pos.y + 0.1; }
   Cam.frame = damp(Cam.frame || 0, minD, 3, dt);
-  Cam.target.x = damp(Cam.target.x, fx0, 14, dt); Cam.target.z = damp(Cam.target.z, fz0, 14, dt); Cam.target.y = damp(Cam.target.y, fy0, 8, dt);
+  // (round 20: in the falcon's stoop, b.stoop, the camera keeps up with it and looks down on it from behind)
+  const stp = b.stoop || 0, cr = 14 + 40 * stp;
+  Cam.target.x = damp(Cam.target.x, fx0, cr, dt); Cam.target.z = damp(Cam.target.z, fz0, cr, dt); Cam.target.y = damp(Cam.target.y, fy0, 8 + 40 * stp, dt);
   Cam.userT -= dt;
   const moving = b.mode === 'climb' ? Math.abs(b.speed) > 0.05 : b.speed > 0.25;
   if (!talker && Cam.userT <= 0 && moving && b.eat <= 0) Cam.yaw += angDiff(Cam.yaw, b.yaw) * (1 - Math.exp(-(b.mode === 'fly' ? 1.6 : 1.1) * dt));
@@ -118,6 +120,7 @@ function followCamera(dt) {
   if (room) dist = Math.min(dist, room.barn ? 6 : room.school ? 4.5 : 3.2);
   let pitch = Cam.pitch;
   if (b.mode === 'fly') pitch = clamp(pitch + b.vy * 0.03, 0.05, 1.2);
+  if (stp) pitch = lerp(pitch, 0.6, stp);   // (round 20: the stoop)
   if (b.mode === 'climb') pitch = clamp(pitch - 0.25, -0.1, 1.0);
   // round 14: diving: behind and a little above, tipping with the dive (from above when it heads down, from below when
   // it heads up), eased in and out
@@ -907,10 +910,14 @@ function sheetSex(id) {
     `<button class="pcard" type="button" data-action="sexpick" data-v="${id}:${sx}"><img src="${animalIcon(id, 1, sx)}" alt="">${sexSign(sx)} ${sx === 'm' ? 'Boy' : 'Girl'}<span class="kind">grows up into a ${sexName(id, sx).toLowerCase()}</span></button>`).join('')}</div>`;
 }
 // round 11: animals cost leaves again, earned only by playing (no leaf store, no grown-up check); cheapest first
+// round 20: an "All" / "Birds" choice at the top (R.shopF; All is the default each time the game starts)
 function sheetShop() {
-  const items = SHOP.filter((id) => !S.owned.includes(id)).sort((a, b) => priceOf(a) - priceOf(b));
-  if (!items.length) return '<p class="note">You have every animal in the shop!</p>';
-  return `<p class="note">You have <b>${S.leaves}</b> leaves. Eat food, find new places and grow up to earn more. New animals start as babies.</p><div class="list">${items.map((id) => {
+  const left = SHOP.filter((id) => !S.owned.includes(id));
+  if (!left.length) return '<p class="note">You have every animal in the shop!</p>';
+  const birds = R.shopF === 'birds', items = left.filter((id) => !birds || isBird(id)).sort((a, b) => priceOf(a) - priceOf(b));
+  const pick = `<div class="shopf" role="group" aria-label="Show">${[['all', 'All'], ['birds', 'Birds']].map(([v, t]) => { const on = (birds ? 'birds' : 'all') === v; return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-action="shopf" data-v="${v}">${t}</button>`; }).join('')}</div>`;
+  if (!items.length) return `${pick}<p class="note">You have every bird in the shop!</p>`;
+  return `${pick}<p class="note">You have <b>${S.leaves}</b> leaves. Eat food, find new places and grow up to earn more. New animals start as babies.</p><div class="list">${items.map((id) => {
     const A = SPECIES[id], need = priceOf(id) - S.leaves;
     return `<div class="arow"><img src="${animalIcon(id)}" alt=""><div><div class="aname">${A.name} ${tags(id)}</div>${foodChips(id)}${need > 0 ? `<span class="need">${need} more leaves to go</span>` : ''}</div><button class="btn small" type="button" data-action="buy" data-v="${id}"${need > 0 ? ' disabled' : ''}><span class="price">${LEAF_SVG}${priceOf(id)}</span></button></div>`;
   }).join('')}</div>`;
@@ -1251,6 +1258,7 @@ document.addEventListener('click', (e) => {
     }
     case 'switch': switchAnimal(v); break;
     case 'buy': buyAnimal(v); break;
+    case 'shopf': R.shopF = v === 'birds' ? 'birds' : 'all'; renderSheet(); break;   // round 20: the Shop's Birds filter
     case 'name': R.naming = v; renderSheet(); break;
     case 'sex': { const [sp, sx] = String(v).split(':'); setSex(sp, sx); break; }
     case 'sexpick': { const [sp, sx] = String(v).split(':'); S.sex[sp] = sx === 'm' ? 'm' : 'f'; closeSheet(); break; }

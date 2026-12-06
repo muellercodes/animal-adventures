@@ -47,6 +47,10 @@ Object.assign(FEAR, { goose: 2, mandarin: 4.5, loon: 5, heron: 6, pelican: 4 });
 // round 20: small and pet birds stand upright; the small ones flit off, a woodpecker hitches round the trunk or flies
 Object.assign(UPRIGHT, { sparrow: 1, goldfinch: 1, bluebird: 1, woodpecker: 1, budgie: 1, cockatoo: 1 });
 Object.assign(FEAR, { sparrow: 3, goldfinch: 3, bluebird: 3.5, woodpecker: 4, budgie: 3, cockatoo: 3.5 });
+// round 20: special birds stand upright like the other birds (a falcon is wary, a gull bold, a phoenix proud, an
+// Archaeopteryx skittish)
+Object.assign(UPRIGHT, { phoenix: 1, archaeopteryx: 1, falcon: 1, gull: 1 });
+Object.assign(FEAR, { phoenix: 3, archaeopteryx: 4.5, falcon: 5, gull: 2.5 });
 // extra bump circles along a long body: [how far ahead of the body's middle, as a part of its length; radius, as a part
 // of its radius]. A brachiosaurus's middle is at its shoulders: the trunk runs back from there to its hips and tail
 // (its neck is high up, so fences pass under it)
@@ -366,6 +370,7 @@ function moveBody(b, dt, c) {
   if (b.mode === 'sleep') { b.speed = 0; b.idle += dt; return; }
   if (b.mode === 'dive' && !dive) { b.mode = 'swim'; b.vy = 0; }
   let want = c.want || 0, yawRate = 0;
+  if (sp.stoop) want = stoopWant(b, dt, c, want, sp);   // round 20: the peregrine falcon's stoop
   // round 14: an animal that lives in the water, stranded on land or ice, only flops along slowly
   if (aqua && b.mode === 'ground') want = Math.min(want, 0.2 + 0.15 * b.k);
   let tgt = c.face !== undefined ? c.face : (c.dx || c.dz) ? Math.atan2(c.dx, c.dz) : null;
@@ -381,7 +386,7 @@ function moveBody(b, dt, c) {
     if (b.mode !== 'fly' && b.mode !== 'air') want *= Math.pow(clamp(Math.cos(diff) * 1.3, 0, 1), 1.5);
   }
   b.turn = damp(b.turn, yawRate, 8, dt);
-  const acc = b.mode === 'fly' ? 1.8 : b.mode === 'swim' || b.mode === 'dive' ? 2.6 : b.mode === 'air' ? 0.5 : want > b.speed ? 5 : 8;
+  const acc = b.mode === 'fly' ? (b.stoop ? 1.8 + 3 * b.stoop : 1.8) : b.mode === 'swim' || b.mode === 'dive' ? 2.6 : b.mode === 'air' ? 0.5 : want > b.speed ? 5 : 8;
   b.speed = damp(b.speed, want, acc, dt);
   const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw);
   tmpV.set(p.x + fx * b.speed * dt, 0, p.z + fz * b.speed * dt);
@@ -540,7 +545,9 @@ function moveBody(b, dt, c) {
     case 'fly': {
       // (round 16: a hoverer hangs still in the air unless it is told to go up or down; c.hoverY: hold that height)
       const tv = hov ? (c.up ? 2.4 : c.down ? -2.6 : c.hoverY !== undefined ? clamp((c.hoverY - p.y) * 3, -1.2, 1.2) : 0) : c.up ? 3.4 : c.down ? -4.5 : want > 0.5 ? -0.45 : -1.3;
-      b.vy = damp(b.vy, tv, 3, dt); p.y += b.vy * dt;
+      if (b.stoop != null) { const sv = lerp(tv, -26, b.stoop); b.vy = damp(b.vy, sv, b.vy < sv - 2 ? 9 : 3, dt); } else   // round 20: the stoop
+      b.vy = damp(b.vy, tv, 3, dt);
+      p.y += b.vy * dt;
       const ceil = hasGround ? Math.max(h, WATER) + 40 : 40;
       if (p.y > ceil) { p.y = ceil; if (b.vy > 0) b.vy = 0; }
       if (hasGround) {
@@ -551,6 +558,19 @@ function moveBody(b, dt, c) {
     }
   }
   b.idle = b.speed < 0.06 && (b.mode === 'ground' || b.mode === 'swim' || (b.mode === 'dive' && Math.abs(b.vy) < 0.1)) ? b.idle + dt : 0;
+}
+
+// round 20: the peregrine falcon's stoop (sp.stoop, only it has it). Flying high (over 8 m up) and holding Down, it
+// folds its wings and dives steeply, falling and speeding up much faster than any other flier (b.stoop eases in and
+// out: moveBody's fly step dives with it, poseBody tips the body along the dive, the animator folds the wings into a
+// teardrop). Near the ground (sooner the faster it falls) or letting go of Down, it pulls out.
+function stoopWant(b, dt, c, want, sp) {
+  const w = G.world, p = b.pos, h = w.groundAt && !b.room ? w.groundAt(p.x, p.z, p.y) : w.H(p.x, p.z);
+  const ag = h < -100 ? 99 : p.y - (w.def.water && !b.room ? Math.max(h, WATER) : h);
+  const on = b.mode === 'fly' && !!c.down && !b.room && ag > (b.stoop > 0.3 ? 3 - b.vy * 0.5 : 8);
+  b.stoop = damp(b.stoop || 0, on ? 1 : 0, on ? 2.5 : 6, dt);
+  if (b.stoop < 0.002) b.stoop = 0;
+  return b.stoop ? Math.max(want, sp.flySpeed) * (1 + 1.2 * b.stoop) : want;
 }
 
 /* climbing: the animal hugs the trunk, belly in, and goes up or down it */
@@ -644,6 +664,7 @@ function poseBody(b, dt, animate) {
     const GH = G.world.iceAt && !b.room ? (x, z) => G.world.groundAt(x, z, b.pos.y + 0.3) : H;
     pt = -clamp(Math.atan2(GH(b.pos.x + fx, b.pos.z + fz) - GH(b.pos.x - fx, b.pos.z - fz), 2 * d), -0.4, 0.4);
   }
+  if (b.stoop && b.mode === 'fly') pt = lerp(pt, -clamp(Math.atan2(b.vy, Math.max(b.speed, 1)), -1.2, 0.3), b.stoop);   // round 20: the stoop
   // round 14: a diver tips its whole body: nose down going down, up going up, level holding its depth; never so far
   // that its nose or tail would poke into the sea floor or the ice
   let lo = -1, hi = 1;
@@ -677,6 +698,7 @@ function poseBody(b, dt, animate) {
     }
     st.agl = g;
     st.call = b.callAt != null ? G.t - b.callAt : 9;   // (seconds since it called: its head goes up to call or sing)
+    if (b.stoop != null) st.stoop = b.stoop;   // (round 20: the falcon's stoop)
   }
   if (SPECIES[b.sp].slide) st.slide = b.mode === 'ground' && b.speed > b.m.walk * 1.5 && onSnow(b);   // round 16: a penguin's belly slide
   // round 17: a king cobra or a rattlesnake on the alert (b.alert seconds, set by Wild) rears up or coils and rattles
