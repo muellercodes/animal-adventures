@@ -2239,3 +2239,49 @@ the golden's own and the breeds' models were not re-exported (they are unchanged
   strand texture of the cards in the same tones.
 - The puppy: bigger paws (its offsets widen and lengthen each paw about its middle), fluffier, the fur kept short round
   its eyes (the longer down fell over them).
+
+## Round 20: special birds on the bald eagle's body (`refit.py`: `falcon.py`, `gull.py`, `phoenix.py`, `archaeopteryx.py`)
+
+Four `refit.py` species, all from `eagle.py` (as the raven): the eagle's file runs in a private copy, each species
+replaces shapes, paints and feather cells there in eagle units, and the game's spec is `scaleBird(SPEC.eagle(), k)` with
+the same k. In the game, `reEagleWing(s, o)` (40_animals.js) reshapes the eagle's atlas wing after `scaleBird`: the
+primaries' lengths and widths and their spread in the open wing (the eagle's fingers far apart), the secondaries' and
+coverts' lengths; each feather bone's fold turn takes the new spread back, so the folded wing lies as the eagle's does.
+
+```bash
+python3 tools/blender/export_rig.py falcon      # and gull, phoenix, archaeopteryx
+VOXEL=0.0014 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py falcon sculpt export
+VOXEL=0.002 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py gull sculpt export
+VOXEL=0.0026 TRIS=6200 TEX=768 BLENDER_PY=... python3 tools/blender/make.py phoenix sculpt export
+VOXEL=0.0014 TRIS=6200 TEX=768 BLENDER_PY=... python3 tools/blender/make.py archaeopteryx sculpt export
+```
+
+(Delete the `<id>-color-baby.webp` export.py writes for each; nothing reads it.) A new species also needs a `COLLAR`
+entry in 40_animals.js before `export_rig.py` (the collar tag bone, `ctag`, is in every skeleton and `bird.part_weights`
+looks it up): these four use the eagle's.
+- The peregrine falcon (k 0.5): the eagle's bill lofts 0.6 as long with the hook dropping 0.85 as far (short, deep,
+  strongly hooked) over a yellow cere, a broad rounded head, a bigger eye (`EYE_R` 0.0104) in a wide bare yellow ring,
+  a small brow, slimmer toes. Paint: the black helmet (crown, nape and a broad moustache wedge hanging from under the
+  eye, `_helmet()`), slate blue-gray above with dark bars across every feather (`_bars()`: bars along the plumage
+  feather's own axis), the slate running up the hind neck into the helmet, white cheeks and throat, white below with
+  black bars (spots on the upper breast), barred thighs. Atlas: slate-black pointed primaries (`'flight'`, pale bars on
+  the inner vane), barred slate secondaries, coverts and tail. The eyass: white down.
+- The herring gull (k 0.72): its own rounded head and stout bill (lofts: a straight culmen curving into a small hook,
+  the lower bill deepest at the gonys, where the red spot is), a smaller pale eye in an orange-red ring, no brow, the
+  raven's short thighs and long bare tarsus (pink), three front toes joined by webs (`bird.web`, merged into the toes
+  part) and a tiny raised hind toe. Paint: white, the pale blue-gray mantle and wing arm. Atlas: primaries gray at the
+  base, black outward with a white mirror spot and a white tip; white-tipped secondaries and tertials; white tail. The
+  chick: gray-brown down with dark Worley blotches.
+- The phoenix (k 0.9): the eagle's bill 0.78 as long and narrower, a lighter brow, a rounded crown with a low ridge
+  where the game's crest blades lie, a slimmer neck and body. Paint: gold head shading to flame orange down the neck,
+  scarlet back and breast with every feather edged bright gold, crimson below and under the tail, gold coverts on the
+  wing arm. Atlas: flame-orange primaries to red tips with gold margins, long tail plumes (cell 5, `'flight'`) gold to
+  crimson with bright gold margins, the streamers and crest (cell 6, `'curl'`). The game's feather material lights the
+  atlas' brightest colors (gold, orange) itself (`feathers.glow`, see 40_animals); the chick's tail cells are bright
+  gold-white so its tail tips glow.
+- The Archaeopteryx (k 0.5): a smaller, longer head with a snout of skin jaws (lofts, no cere) lined with small
+  teeth (`teeth()`: round cones at the mouth line, the upper ones just outside the lower jaw, painted ivory from the
+  same function), three clawed fingers at each wrist (`fingers()`, part of the wing arm so they fold with it, a 0.8 mm
+  patch there), a long bony tail (`tail()`, merged into the trunk in `shape()` and `parts()`; `_spine_u` puts all of it
+  on the tail bone; `BOUNDS` reach z -0.66), trousers down to the ankle, thin scaly toes with long sharp claws. Black and
+  sooty gray. The game hangs the tail's feather pairs on the tail bone.

@@ -37,6 +37,10 @@ Object.assign(FEAR, { kingcobra: 1.2, rattlesnake: 1.2, anaconda: 3, pallascat: 
 // round 17: a triceratops and a stegosaurus stand their ground (horns, spikes), velociraptors dash off, pterodactyls
 // take off
 Object.assign(FEAR, { triceratops: 0, stegosaurus: 0, velociraptor: 5, pterodactyl: 5 });
+// round 20: special birds stand upright like the other birds (a falcon is wary, a gull bold, a phoenix proud, an
+// Archaeopteryx skittish)
+Object.assign(UPRIGHT, { phoenix: 1, archaeopteryx: 1, falcon: 1, gull: 1 });
+Object.assign(FEAR, { phoenix: 3, archaeopteryx: 4.5, falcon: 5, gull: 2.5 });
 // extra bump circles along a long body: [how far ahead of the body's middle, as a part of its length; radius, as a part
 // of its radius]. A brachiosaurus's middle is at its shoulders: the trunk runs back from there to its hips and tail
 // (its neck is high up, so fences pass under it)
@@ -531,7 +535,7 @@ function moveBody(b, dt, c) {
     case 'fly': {
       // (round 16: a hoverer hangs still in the air unless it is told to go up or down; c.hoverY: hold that height)
       const tv = hov ? (c.up ? 2.4 : c.down ? -2.6 : c.hoverY !== undefined ? clamp((c.hoverY - p.y) * 3, -1.2, 1.2) : 0) : c.up ? 3.4 : c.down ? -4.5 : want > 0.5 ? -0.45 : -1.3;
-      if (b.stoop) { const sv = lerp(tv, -26, b.stoop); b.vy = damp(b.vy, sv, b.vy < sv - 2 ? 9 : 3, dt); } else   // round 20: the stoop
+      if (b.stoop != null) { const sv = lerp(tv, -26, b.stoop); b.vy = damp(b.vy, sv, b.vy < sv - 2 ? 9 : 3, dt); } else   // round 20: the stoop
       b.vy = damp(b.vy, tv, 3, dt);
       p.y += b.vy * dt;
       const ceil = hasGround ? Math.max(h, WATER) + 40 : 40;
@@ -553,7 +557,7 @@ function moveBody(b, dt, c) {
 function stoopWant(b, dt, c, want, sp) {
   const w = G.world, p = b.pos, h = w.groundAt && !b.room ? w.groundAt(p.x, p.z, p.y) : w.H(p.x, p.z);
   const ag = h < -100 ? 99 : p.y - (w.def.water && !b.room ? Math.max(h, WATER) : h);
-  const on = b.mode === 'fly' && !!c.down && !b.room && ag > (b.stoop > 0.3 ? 2 - b.vy * 0.25 : 8);
+  const on = b.mode === 'fly' && !!c.down && !b.room && ag > (b.stoop > 0.3 ? 3 - b.vy * 0.5 : 8);
   b.stoop = damp(b.stoop || 0, on ? 1 : 0, on ? 2.5 : 6, dt);
   if (b.stoop < 0.002) b.stoop = 0;
   return b.stoop ? Math.max(want, sp.flySpeed) * (1 + 1.2 * b.stoop) : want;

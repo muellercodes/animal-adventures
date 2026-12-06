@@ -14460,7 +14460,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const K = { red: hex(0xB81C10), scarlet: hex(0xE2361A), orange: hex(0xF27C1C), gold: hex(0xF6C442), crimson: hex(0x8A0E14) };
     delete s.anim.grab;
     s.bones.push(['crest', 'head', ...S3([0, 0.428, 0.204])]);
-    Object.assign(s.anim, { crest: 'crest', crestHappy: 0.45, crestSleep: 0.5, crestFly: -0.35, soar: { climb: 0.7, every: 6, beats: 3 }, lookPeriod: 3, lookRate: 4, standTail: 0.12, flyTail: 0.06 });
+    // (it stands less upright than the eagle and carries its long tail raised, like a pheasant, so the plumes trail
+    // behind it over the ground instead of pointing down into it)
+    Object.assign(s.anim, { crest: 'crest', crestHappy: 0.45, crestSleep: 0.5, crestFly: -0.35, soar: { climb: 0.7, every: 6, beats: 3 }, lookPeriod: 3, lookRate: 4, standPitch: -0.36, standTail: 0.62, flyTail: 0.06, sleepTail: 0.5 });
     eagleFlap(s, { amp: 44, rate: 2.2 });
     reEagleWing(s, { pl: [0.95, 1.05], pw: 0.92, sp: [60, 0], sl: 1.0 });
     // (the ember glow's color and brightness threshold, shared by every phoenix's feather material; phoenixFx flickers it)
@@ -14472,11 +14474,11 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       for (let i = 0; i < 9; i++) {
         const u = i / 8, sd = i % 2 ? 1 : -1;
         crest.push({ bone: 'crest', base: S3([sd * 0.002, lerp(0.418, 0.43, Math.sin(PI * u)), lerp(0.236, 0.17, u)]), yaw: (90 + sd * lerp(4, 12, u)) * DEG, pitch: lerp(14, 26, u) * DEG, roll: sd * 70 * DEG,
-          len: lerp(0.05, 0.1, Math.sin(PI * Math.min(1, u * 1.2)) * 0.6 + u * 0.4) * k, wid: 0.016 * k, curl: -0.1, tip: 0.3, cell: fcell(6) });
+          len: lerp(0.07, 0.15, Math.sin(PI * Math.min(1, u * 1.2)) * 0.6 + u * 0.4) * k, wid: 0.022 * k, curl: -0.1, tip: 0.3, cell: fcell(6) });
       }
       f.list = f.list.filter((b) => b.bone !== 'tail').concat(
         // long flowing plumes, the middle ones longest, drooping a little, under gold coverts; two long streamers
-        tailFan('tail', S3([0, 0.262, -0.19]), md ? 14 : 10, 0.7, 0.075, 34, -8, 5, { dx: 0.05, dy: 0.012, dz: 0.012, roll: 16, taper: 0.4, droop: 6, curl: 0.14, tip: md ? undefined : 0.5 }),
+        tailFan('tail', S3([0, 0.262, -0.19]), md ? 14 : 10, 0.7, 0.075, 24, -8, 5, { dx: 0.05, dy: 0.012, dz: 0.012, roll: 16, taper: 0.4, droop: 6, curl: 0.14, tip: md ? undefined : 0.5 }),
         [{ bone: 'tail', mirror: true, base: S3([0.012, 0.266, -0.2]), yaw: 87 * DEG, pitch: -12 * DEG, roll: 10 * DEG, len: 1.05, wid: 0.05, curl: 0.24, tip: md ? undefined : 0.4, cell: fcell(6) }],
         tailFan('tail', S3([0, 0.272, -0.17]), 9, 0.2, 0.075, 30, 4, 7, { dx: 0.045, taper: 0.2, curl: 0.05, tip: md ? undefined : 0.8 }),
         crest);
@@ -14515,18 +14517,22 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), wp = new Float32Array(N * 3), vel = new Float32Array(N * 3), life = new Float32Array(N), max = new Float32Array(N).fill(1);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
-    const pts = new T.Points(geo, new T.PointsMaterial({ size: 0.075, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    const pts = new T.Points(geo, new T.PointsMaterial({ size: 0.13, map: sparkTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
     pts.frustumCulled = false; pts.visible = false; root.add(pts);
     // the nest: 18 flattened ember lumps in a ring round where it sits (rig units)
-    const lump = new T.IcosahedronGeometry(1, 0).toNonIndexed(), lp = lump.attributes.position.array, np = [], m4 = new T.Matrix4(), v = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
+    const lump = new T.IcosahedronGeometry(1, 0), lp = lump.attributes.position.array, np = [], m4 = new T.Matrix4(), v = new T.Vector3(), q = new T.Quaternion(), e = new T.Euler();
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * TAU + hash3(i, 3, 7) * 0.3, r = 0.2 + 0.05 * hash3(i, 5, 7), s3 = 0.03 + 0.025 * hash3(i, 9, 7);
       m4.compose(v.set(Math.cos(a) * r, s3 * 0.35, Math.sin(a) * r), q.setFromEuler(e.set(hash3(i, 1, 2) * 3, hash3(i, 2, 2) * 3, 0)), new T.Vector3(s3 * 1.3, s3 * 0.7, s3));
       for (let j = 0; j < lp.length; j += 3) { v.set(lp[j], lp[j + 1], lp[j + 2]).applyMatrix4(m4); np.push(v.x, v.y, v.z); }
     }
-    const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(np, 3)); ng.computeVertexNormals();
-    const nm = new T.MeshStandardMaterial({ color: 0x2A0C06, emissive: 0xFF5A14, emissiveIntensity: 1, roughness: 0.9, flatShading: true });
-    const nest = new T.Mesh(ng, nm); nest.visible = false; root.add(nest);
+    // (every third lump a bright ember, the rest dark charcoal glowing only a little)
+    const per = lp.length, hot = [], cold = [];
+    for (let i = 0; i < 18; i++) (i % 3 ? cold : hot).push(...np.slice(i * per, (i + 1) * per));
+    const geoOf = (a) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
+    const nm = new T.MeshStandardMaterial({ color: 0x3A0E04, emissive: 0xFF4A0A, emissiveIntensity: 1, roughness: 0.9, flatShading: true });
+    const cm = new T.MeshStandardMaterial({ color: 0x16100E, emissive: 0xB02A06, emissiveIntensity: 0.3, roughness: 1, flatShading: true });
+    const nest = new T.Group(); nest.add(new T.Mesh(geoOf(hot), nm), new T.Mesh(geoOf(cold), cm)); nest.visible = false; root.add(nest);
     const inv = new T.Matrix4(), tmp = new T.Vector3();
     let next = 0, sl = 0, was = 'ground', clock = 0, seed = (R.rnd * 1e6) | 0;
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -14546,12 +14552,12 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       root.updateWorldMatrix(true, false);
       sl = damp(sl, mode === 'sleep' ? 1 : 0, mode === 'sleep' ? 1.2 : 4, dt);
       nest.visible = sl > 0.02;
-      if (nest.visible) { nest.scale.set(1, sl, 1); nm.emissiveIntensity = (0.55 + 0.45 * fk) * sl; }
+      if (nest.visible) { nest.scale.set(1, sl, 1); nm.emissiveIntensity = (0.5 + 0.5 * fk) * sl; cm.emissiveIntensity = (0.2 + 0.15 * fk) * sl; }
       // new sparks: from the tail and the wingtips in flight, rising from the nest asleep, a burst on waking
       if (mode === 'fly') {
         next -= dt;
         while (next <= 0) {
-          next += 1 / 14;
+          next += 1 / 18;
           const bn = rand() < 0.5 ? B.tail : rand() < 0.5 ? B.whandL : B.whandR;
           at(bn, tmp);
           spawn(tmp.x + (rand() - 0.5) * 0.12, tmp.y + (rand() - 0.5) * 0.08, tmp.z - 0.1 - rand() * 0.2, (rand() - 0.5) * 0.4, 0.3 + rand() * 0.5, (rand() - 0.5) * 0.4, 0.5 + rand() * 0.6);

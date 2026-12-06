@@ -66,9 +66,9 @@ C.head, C.brow, C.neck, C.trunk = head, brow, neck, trunk
 
 # ---------- plumage (eagle units) ----------
 K = {
-    'gold': hexc(0xF6C040), 'goldHi': hexc(0xFCE08A), 'orange': hexc(0xF07818), 'scarlet': hexc(0xDC2E18), 'red': hexc(0xB01A10),
+    'gold': hexc(0xF2A42A), 'goldHi': hexc(0xFAD064), 'orange': hexc(0xEC6612), 'scarlet': hexc(0xDC2E18), 'red': hexc(0xB01A10),
     'crimson': hexc(0x860C14), 'crimsonDk': hexc(0x5A0810),
-    'bill': hexc(0xE8B030), 'billHi': hexc(0xF8D878), 'billDk': hexc(0xA87418), 'cere': hexc(0xD89A28), 'lid': hexc(0xA01810),
+    'bill': hexc(0xE8B030), 'billHi': hexc(0xF8D878), 'billDk': hexc(0xA87418), 'cere': hexc(0xD89A28), 'lid': hexc(0x5A1408),
     'foot': hexc(0xC89428), 'footDk': hexc(0x8A6418), 'talon': hexc(0x141010),
 }
 
@@ -153,13 +153,13 @@ _meta0 = C.meta
 
 def meta(st):
     m = _meta0(st)
-    m['eye'].update({'iris': 0xF2A422, 'irisR': 0.9, 'pupilR': 0.38, 'rim': 0x8A4A08, 'lidCol': 0xA01810, 'babyIris': 0x3A2010, 'babyLidCol': 0xD07020})
+    m['eye'].update({'iris': 0xFFCC38, 'irisR': 0.9, 'pupilR': 0.36, 'rim': 0x8A4A08, 'lidCol': 0x5A1408, 'babyIris': 0x3A2010, 'babyLidCol': 0xD07020})
     m.update({'flat': 0xD8401C, 'rim': [0.25, 0.1, 0.04]})
     return m
 
 
 C.meta = meta
-C.stats = lambda P, N, c, col: {'lidCol': 0xA01810}
+C.stats = lambda P, N, c, col: {'lidCol': 0x5A1408}
 
 
 # ---------- feather blades (atlas cells: 0 primaries, 1 secondaries, 2 greater coverts, 3 lesser coverts, 4 tertials,

@@ -110,7 +110,9 @@ function followCamera(dt) {
   if (R.hatch) { minD = Math.max(minD, R.hatch.sp === 'butterfly' ? 0.45 : 1.1); }
   if (R.pupa) { minD = Math.max(minD, 0.5); fy0 = b.pos.y + 0.1; }
   Cam.frame = damp(Cam.frame || 0, minD, 3, dt);
-  Cam.target.x = damp(Cam.target.x, fx0, 14, dt); Cam.target.z = damp(Cam.target.z, fz0, 14, dt); Cam.target.y = damp(Cam.target.y, fy0, 8, dt);
+  // (round 20: in the falcon's stoop, b.stoop, the camera keeps up with it and looks down on it from behind)
+  const stp = b.stoop || 0, cr = 14 + 40 * stp;
+  Cam.target.x = damp(Cam.target.x, fx0, cr, dt); Cam.target.z = damp(Cam.target.z, fz0, cr, dt); Cam.target.y = damp(Cam.target.y, fy0, 8 + 40 * stp, dt);
   Cam.userT -= dt;
   const moving = b.mode === 'climb' ? Math.abs(b.speed) > 0.05 : b.speed > 0.25;
   if (!talker && Cam.userT <= 0 && moving && b.eat <= 0) Cam.yaw += angDiff(Cam.yaw, b.yaw) * (1 - Math.exp(-(b.mode === 'fly' ? 1.6 : 1.1) * dt));
@@ -118,6 +120,7 @@ function followCamera(dt) {
   if (room) dist = Math.min(dist, room.barn ? 6 : room.school ? 4.5 : 3.2);
   let pitch = Cam.pitch;
   if (b.mode === 'fly') pitch = clamp(pitch + b.vy * 0.03, 0.05, 1.2);
+  if (stp) pitch = lerp(pitch, 0.6, stp);   // (round 20: the stoop)
   if (b.mode === 'climb') pitch = clamp(pitch - 0.25, -0.1, 1.0);
   // round 14: diving: behind and a little above, tipping with the dive (from above when it heads down, from below when
   // it heads up), eased in and out
