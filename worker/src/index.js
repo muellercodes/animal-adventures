@@ -163,7 +163,10 @@ const SPECIES = ['duck', 'swan', 'chicken', 'frog', 'lizard', 'snake', 'bunny', 
   'kingcobra', 'rattlesnake', 'anaconda', 'pallascat', 'triceratops', 'stegosaurus', 'velociraptor', 'pterodactyl',
   'robin', 'barnowl', 'raven', 'roboteagle', 'kiwi', 'dodo', 'chinesedragon',
   // round 18: the bottlenose dolphin
-  'dolphin'];
+  'dolphin',
+  // round 20: twenty new birds
+  'turkey', 'pheasant', 'quail', 'pigeon', 'emu', 'goose', 'mandarin', 'loon', 'heron', 'pelican',
+  'sparrow', 'goldfinch', 'bluebird', 'woodpecker', 'budgie', 'cockatoo', 'phoenix', 'archaeopteryx', 'falcon', 'gull'];
 const MODES = ['ground', 'air', 'swim', 'fly', 'climb', 'perch', 'sleep',
   'dive'];   // round 14: under the water (an animal that can dive)
 const MAX_IN_WORLD = 60;
