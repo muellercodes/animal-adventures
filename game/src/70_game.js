@@ -907,10 +907,14 @@ function sheetSex(id) {
     `<button class="pcard" type="button" data-action="sexpick" data-v="${id}:${sx}"><img src="${animalIcon(id, 1, sx)}" alt="">${sexSign(sx)} ${sx === 'm' ? 'Boy' : 'Girl'}<span class="kind">grows up into a ${sexName(id, sx).toLowerCase()}</span></button>`).join('')}</div>`;
 }
 // round 11: animals cost leaves again, earned only by playing (no leaf store, no grown-up check); cheapest first
+// round 20: an "All" / "Birds" choice at the top (R.shopF; All is the default each time the game starts)
 function sheetShop() {
-  const items = SHOP.filter((id) => !S.owned.includes(id)).sort((a, b) => priceOf(a) - priceOf(b));
-  if (!items.length) return '<p class="note">You have every animal in the shop!</p>';
-  return `<p class="note">You have <b>${S.leaves}</b> leaves. Eat food, find new places and grow up to earn more. New animals start as babies.</p><div class="list">${items.map((id) => {
+  const left = SHOP.filter((id) => !S.owned.includes(id));
+  if (!left.length) return '<p class="note">You have every animal in the shop!</p>';
+  const birds = R.shopF === 'birds', items = left.filter((id) => !birds || isBird(id)).sort((a, b) => priceOf(a) - priceOf(b));
+  const pick = `<div class="shopf" role="group" aria-label="Show">${[['all', 'All'], ['birds', 'Birds']].map(([v, t]) => { const on = (birds ? 'birds' : 'all') === v; return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-action="shopf" data-v="${v}">${t}</button>`; }).join('')}</div>`;
+  if (!items.length) return `${pick}<p class="note">You have every bird in the shop!</p>`;
+  return `${pick}<p class="note">You have <b>${S.leaves}</b> leaves. Eat food, find new places and grow up to earn more. New animals start as babies.</p><div class="list">${items.map((id) => {
     const A = SPECIES[id], need = priceOf(id) - S.leaves;
     return `<div class="arow"><img src="${animalIcon(id)}" alt=""><div><div class="aname">${A.name} ${tags(id)}</div>${foodChips(id)}${need > 0 ? `<span class="need">${need} more leaves to go</span>` : ''}</div><button class="btn small" type="button" data-action="buy" data-v="${id}"${need > 0 ? ' disabled' : ''}><span class="price">${LEAF_SVG}${priceOf(id)}</span></button></div>`;
   }).join('')}</div>`;
@@ -1251,6 +1255,7 @@ document.addEventListener('click', (e) => {
     }
     case 'switch': switchAnimal(v); break;
     case 'buy': buyAnimal(v); break;
+    case 'shopf': R.shopF = v === 'birds' ? 'birds' : 'all'; renderSheet(); break;   // round 20: the Shop's Birds filter
     case 'name': R.naming = v; renderSheet(); break;
     case 'sex': { const [sp, sx] = String(v).split(':'); setSex(sp, sx); break; }
     case 'sexpick': { const [sp, sx] = String(v).split(':'); S.sex[sp] = sx === 'm' ? 'm' : 'f'; closeSheet(); break; }

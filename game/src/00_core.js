@@ -431,6 +431,13 @@ SPECIES.dolphin.waters = 'reef';   // round 18: the dolphin's home world is the 
 SEX_LOOK.dolphin = { base: 'm', f: { size: 0.93 } };
 SHOP.push('dolphin');
 // round 18 (end)
+// round 20: the Shop's Birds filter. Every bird in the game (the 24 from before round 20 and round 20's twenty, listed
+// here so the four round 20 helpers need no flag of their own); a later bird can also say bird: true in its SPECIES entry.
+const BIRD_IDS = ['duck', 'swan', 'chicken', 'owl', 'parrot', 'eagle', 'chickadee', 'cockatiel', 'cardinal', 'bluejay', 'hummingbird', 'toucan',
+  'snowyowl', 'flamingo', 'penguin', 'puffin', 'ostrich', 'peafowl', 'robin', 'barnowl', 'raven', 'roboteagle', 'kiwi', 'dodo',
+  'turkey', 'pheasant', 'quail', 'pigeon', 'emu', 'goose', 'mandarin', 'loon', 'heron', 'pelican',
+  'sparrow', 'goldfinch', 'bluebird', 'woodpecker', 'budgie', 'cockatoo', 'phoenix', 'archaeopteryx', 'falcon', 'gull'];
+const isBird = (id) => BIRD_IDS.includes(id) || !!(SPECIES[id] && SPECIES[id].bird);
 const sexLook =(id, sex) => (SEX_LOOK[id] && SEX_LOOK[id][sex]) || null;
 const sexOf = (id) => (S.sex && (S.sex[id] === 'm' || S.sex[id] === 'f') ? S.sex[id] : (SEX_LOOK[id] && SEX_LOOK[id].base) || 'f');
 // the grown-up's name for a boy or a girl ("Lioness", "Rooster"), else the species' own name
