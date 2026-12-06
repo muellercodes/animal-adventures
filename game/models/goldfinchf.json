@@ -1,0 +1,70 @@
+{
+ "v": 2,
+ "id": "goldfinchf",
+ "base": "goldfinch",
+ "maps": {
+  "color": "goldfinchf-color.webp",
+  "feather": "goldfinchf-feather.webp",
+  "featherNormal": "goldfinchf-feathernrm.webp"
+ },
+ "srgb": [
+  "feather"
+ ],
+ "eye": {
+  "p": [
+   0.00918,
+   0.06813,
+   0.04122
+  ],
+  "r": 0.00234,
+  "dir": [
+   0.9091,
+   0.101,
+   0.4041
+  ],
+  "lid": [
+   0.84,
+   -0.84,
+   0.1
+  ],
+  "iris": 1708556,
+  "irisR": 0.95,
+  "pupilR": 0.5,
+  "rim": 920072,
+  "lidCol": 3814440,
+  "babyLidCol": 4078650
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "head",
+   0.3
+  ],
+  "w": 0.8,
+  "babyAt": 0.35,
+  "hug": true,
+  "babyK": 1.6,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.063,
+  0.0506
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 11576394
+}

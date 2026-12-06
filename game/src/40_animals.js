@@ -14422,7 +14422,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       billCol: 0xE89A72, babyBillCol: 0x7A6A5A, legCol: 0xB8907A, claw: 0x4A3A30, babyLeg: 0xB8A08C,
       mouth: [0, 0.07, 0.0562],
       eye: { r: 0.0026 * 0.9, iris: 0x1A120C },
-      wing: { s: 0.25, prim: 0.98, wid: 1.2, tip: 0.36 },
+      // (the folded wing set a little farther out: on the chickadee's full body it sank into the sides)
+      wing: { s: 0.25, prim: 0.98, wid: 1.2, tip: 0.36, foldedPos: [0.0048, 0.0003, -0.002], cells: { mcov: 6 } },
       tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.05 * k, 0.016 * k, 16, -3, 5, { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: -0.22, curl: 0.03, tip: md ? undefined : 0.85 }),
       down: [0x7E7A62, 0x9A967C],
       paint(q, C) {
@@ -14455,7 +14456,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       billCol: 0x1A1A1E, babyBillCol: 0x4A4440, legCol: 0x2A2A2E, claw: 0x161618, babyLeg: 0x6A6660,
       mouth: [0, 0.0698, 0.0563],
       eye: { r: 0.0028 * 1.33, iris: 0x140E0A },
-      wing: { s: 0.25, prim: 1.0, wid: 1.2, tip: 0.36 },
+      wing: { s: 0.25, prim: 1.0, wid: 1.2, tip: 0.36, foldedPos: [0.0048, 0.0003, -0.002] },   // (as the goldfinch's)
       tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.054 * k, 0.017 * k, 14, -4, 5, { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: -0.06, curl: 0.03, tip: md ? undefined : 0.85 }),
       down: [0x7A7C80, 0x9A9CA0],
       paint(q, C) {
@@ -14561,11 +14562,11 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     // the crest: long narrow feathers lying back along the crown from the forehead, on three bones (front, middle,
     // back); at rest flat, raised each bone turns up by its share of anim.crestFan (cockatiel units, before scaleBird)
     const crest = [];
-    for (const [bone, n, u0, u1] of [['crest', 5, 0.0, 0.3], ['crest2', 5, 0.3, 0.65], ['crest3', 4, 0.65, 1.0]]) {
+    for (const [bone, n, u0, u1] of [['crest', 6, 0.0, 0.3], ['crest2', 6, 0.3, 0.65], ['crest3', 5, 0.65, 1.0]]) {
       for (let i = 0; i < n; i++) {
         const u = lerp(u0, u1, n > 1 ? i / (n - 1) : 0), sd = i % 2 ? 1 : -1;
         crest.push({ bone, base: [sd * 0.0012, lerp(0.1778, 0.1781, u), lerp(0.0545, 0.036, u)], yaw: (90 + sd * lerp(3, 10, u)) * DEG, pitch: lerp(16, 8, u) * DEG,
-          roll: sd * 78 * DEG, len: lerp(0.052, 0.034, u), wid: lerp(0.0075, 0.0062, u), curl: -0.18, tip: 0.25, cell: fcell(6) });
+          roll: sd * 78 * DEG, len: lerp(0.054, 0.036, u), wid: lerp(0.0115, 0.009, u), curl: 0.2, tip: 0.3, cell: fcell(6) });
       }
     }
     c.bones = c.bones.concat([['crest2', 'head', 0, 0.418 * 0.42, 0.098 * 0.42], ['crest3', 'head', 0, 0.416 * 0.42, 0.086 * 0.42]]);
@@ -14600,7 +14601,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     for (const key of ['crest', 'crestHappy', 'crestSleep', 'crestFly']) delete c.anim[key];
     // round 20 (the cockatoo; no other bird has it): crestFan, the crest's bones and how far each turns up (rad) when it
     // is raised (happy, calling, coming in to land); flat asleep
-    Object.assign(c.anim, { walk: 0.36, run: 0.9, standPitch: -0.42, waddle: 0.14, lookPeriod: 2.6, lookRate: 5, crestFan: [['crest', 1.5], ['crest2', 1.1], ['crest3', 0.7]] });
+    Object.assign(c.anim, { walk: 0.36, run: 0.9, standPitch: -0.42, waddle: 0.14, lookPeriod: 2.6, lookRate: 5, crestFan: [['crest', 1.9], ['crest2', 1.35], ['crest3', 0.8]] });
     c.baby.roles = { crest: 'ear', crest2: 'ear', crest3: 'ear' };
     c.baby.ear = 0.3;
     c.paint = (P, C) => { cset(C, K.white); cmix(C, K.shade, sstep(-0.2, -0.8, P.ny) * 0.4); if (P.part === 'leg') cset(C, hex(0x6A6A6E)); C.ro = 0.8; };

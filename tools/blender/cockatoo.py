@@ -155,7 +155,7 @@ def _cells():
             F_('round', cov, w=0.8, outer=0.9, tip=1.0, shaft=sh),
             F_('round', tail, w=0.62, outer=0.9, tip=0.6, shaft=sh),
             F_('round', tail, w=0.62, outer=0.9, tip=0.6, shaft=sh),
-            F_('flight', crest, w=0.36, outer=0.9, tip=0.22, shaft=hexc(0xC8A818)),
+            F_('flight', crest, w=0.62, outer=0.9, tip=0.32, shaft=hexc(0xC8A818)),
             F_('round', cov, w=0.8, outer=0.9, tip=0.9, shaft=sh)]
 
 

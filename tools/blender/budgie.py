@@ -61,12 +61,12 @@ def marks(Pm, Nm, R, pl):
     c = np.maximum(pl['c'], 1e-4)
     band = sstep(0.12 * c, 0.3 * c, -pl['a']) * pl['cov']
     # the violet-blue cheek patch, low on the cheek behind the beak
-    dch = np.linalg.norm((Pm - V(0.0262, 0.3612, 0.1172)) * V(1.2, 1.0, 1.0), axis=1)
-    cheek = sstep(0.0072, 0.0056, dch + 0.0004 * w) * hd
+    dch = np.linalg.norm((Pm - V(0.033, 0.369, 0.121)) * V(1.2, 1.0, 1.0), axis=1)
+    cheek = sstep(0.0078, 0.006, dch + 0.0004 * w) * hd
     # three black spots along the lower edge of the yellow throat on each side (the outer one under the cheek patch)
     spots = np.zeros(len(Pm), F)
-    for c0 in (V(0.0105, 0.3448, 0.1225), V(0.0188, 0.3482, 0.1192), V(0.0262, 0.3522, 0.1142)):
-        spots = np.maximum(spots, sstep(0.0036, 0.0026, np.linalg.norm(Pm - c0, axis=1)))
+    for c0 in (V(0.012, 0.349, 0.141), V(0.022, 0.352, 0.136), V(0.03, 0.356, 0.129)):
+        spots = np.maximum(spots, sstep(0.0042, 0.003, np.linalg.norm(Pm - c0, axis=1)))
     spots = spots * hd
     cere = sstep(0.0012, 0.0, np.linalg.norm((Pm - CERE_C) / CERE_R, axis=1) - 1.0) * np.clip(R['head'] + R['bill'], 0, 1)
     return mask, barred, band, cheek, spots, cere

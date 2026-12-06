@@ -37,7 +37,15 @@ def beak(P):
     return d
 
 
-C.beak = beak
+_trunk0 = C.trunk
+
+
+def trunk(P):
+    """a slimmer body than the chickadee's (as the robin's): on the full body the folded wings sank into the sides"""
+    return _trunk0(P * V(1 / 0.92, 1 / 0.98, 1)) * 0.92
+
+
+C.beak, C.trunk = beak, trunk
 
 # ---------- plumage (chickadee units) ----------
 K = {
@@ -127,7 +135,7 @@ C.stats = lambda P, N, c, col: {'lidCol': 0x3A3428}
 
 
 # ---------- feather blades (atlas cells: 0 primaries, 1 secondaries, 2 greater coverts, 3 lesser/median coverts,
-# 4 tertials, 5 tail, 6 and 7 coverts) ----------
+# 4 tertials, 5 tail, 6 the marginal coverts at the bend of the wing (the boy's yellow shoulder), 7 coverts) ----------
 def cells(pal):
     F_ = B.FeatherCell
     dk, edge, bar, cov, tl, sh = pal
@@ -146,8 +154,8 @@ def cells(pal):
         return mix(np.tile(dk, (len(s), 1)), bar, sstep(0.66, 0.8, t))
 
     def mcov(s, t, side):
-        # the upper wing bar (a buff-white tip in the girl)
-        c = mix(np.tile(cov, (len(s), 1)), dk, sstep(0.6, 0.2, t) * 0.4)
+        # the median coverts: black with the upper wing bar (a buff-white tip in the girl)
+        c = np.tile(dk, (len(s), 1))
         return mix(c, bar, sstep(0.6, 0.75, t) * 0.85)
 
     def tert(s, t, side):
