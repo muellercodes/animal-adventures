@@ -250,7 +250,7 @@ def paint(P, N, c):
     col = mix(np.tile(K['bronze'], (n, 1)), K['bronzeHi'], sstep(0.2, 0.9, Nm[:, 1]) * 0.35)
     band = sstep(0.06 * cfa, 0.12 * cfa, e) * sstep(0.34 * cfa, 0.22 * cfa, e) * cov
     sheen = np.where(fid > 0.55, 1.0, 0.0)
-    col = mix(col, mix(np.tile(K['copper'], (n, 1)), K['green'], sheen[:, None] * 0.7), band * 0.85)
+    col = mix(col, mix(np.tile(K['copper'], (n, 1)), K['green'], sheen * 0.7), band * 0.85)
     col = mix(col, K['black'], sstep(0.09 * cfa, 0.04 * cfa, e) * cov * 0.95)
     br = sstep(0.04, 0.1, z) * sstep(0.3, 0.2, y)
     col = mix(col, K['black'], br * 0.45)
@@ -367,7 +367,7 @@ def _cells():
     def barred(dark, light, nb, k=0.85):
         def fn(s, t, side):
             b = sstep(0.35, 0.65, np.sin(t * nb * np.pi * 2 + 0.6 * np.abs(s)) * 0.5 + 0.5)
-            return mix(np.tile(dark, (len(s), 1)), light, b[:, None] * k * sstep(0.08, 0.2, t)[:, None])
+            return mix(np.tile(dark, (len(s), 1)), light, b * k * sstep(0.08, 0.2, t))
         return fn
 
     def cov(base, edge):
@@ -377,7 +377,7 @@ def _cells():
         return fn
 
     def tail(s, t, side):
-        c = mix(np.tile(ch, (len(s), 1)), blk, sstep(0.4, 0.7, np.sin(t * 22 + 2.5 * s) * 0.5 + 0.5)[:, None] * 0.7)
+        c = mix(np.tile(ch, (len(s), 1)), blk, sstep(0.4, 0.7, np.sin(t * 22 + 2.5 * s) * 0.5 + 0.5) * 0.7)
         c = mix(c, blk, sstep(0.76, 0.8, t))
         return mix(c, buff, sstep(0.88, 0.91, t))
 

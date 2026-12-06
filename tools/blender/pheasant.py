@@ -287,17 +287,17 @@ def _cells():
     def barred(dark, light, nb, k=0.6):
         def fn(s, t, side):
             b = sstep(0.4, 0.7, np.sin(t * nb * np.pi * 2 + 0.8 * np.abs(s)) * 0.5 + 0.5)
-            return mix(np.tile(dark, (len(s), 1)), light, b[:, None] * k)
+            return mix(np.tile(dark, (len(s), 1)), light, b * k)
         return fn
 
     def gcov(s, t, side):
-        c = mix(np.tile(cov, (len(s), 1)), brn, sstep(0.45, 0.1, np.abs(s))[:, None] * sstep(0.2, 0.5, t)[:, None] * 0.6)
+        c = mix(np.tile(cov, (len(s), 1)), brn, sstep(0.45, 0.1, np.abs(s)) * sstep(0.2, 0.5, t) * 0.6)
         return mix(c, buff, sstep(0.85, 0.95, t) * 0.5)
 
     def tail(s, t, side):
         c = mix(np.tile(olive, (len(s), 1)), ch, sstep(0.6, 1.0, np.abs(s)) * 0.6)
         b = sstep(0.55, 0.8, np.sin(t * 13 * np.pi * 2) * 0.5 + 0.5) * sstep(0.85, 0.3, np.abs(s))
-        return mix(c, blk, b[:, None] * 0.85)
+        return mix(c, blk, b * 0.85)
 
     def tcov(s, t, side):
         return mix(np.tile(ch, (len(s), 1)), hexc(0x6E7A68), sstep(0.5, 0.0, t) * 0.6)

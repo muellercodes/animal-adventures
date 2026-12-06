@@ -1,6 +1,7 @@
 # round 20: California quail (the male), on the hen's skeleton at 0.5 of her size with shorter legs (refit.py:
-# chicken.py runs in a private copy, C; DROP 0.03 between YA 0.02 and YB 0.12 brings the body down over the feet, the
-# same numbers as dropBird in the game's SPEC.quail; the shapes and paints here are in the hen's units before that).
+# chicken.py runs in a private copy, C; DROP 0.045 between YA 0.02 and YB 0.12 brings the body down over the feet, the
+# same numbers as dropBird in the game's SPEC.quail; the shapes and paints here are in the hen's units before that; HD
+# carries the head lower).
 # His own: a plump round body with a full breast; a short thick neck; a big round head; a short, stout, curved black
 # bill; a knob on the forehead where the plume grows (the plume itself is the game's feather blades on the comb bone).
 # A brown crown with a buff-white forehead, a white stripe over the eye, a black face and throat edged in white, a
@@ -17,15 +18,16 @@ import refit
 
 ID = 'quail'
 KS = 0.5
-DROP, YA, YB = 0.03, 0.02, 0.12
+DROP, YA, YB = 0.045, 0.02, 0.12
+HD = 0.02   # the head and the neck's top carried this much lower than the hen's (a quail's head sits low on its body)
 _M = sys.modules[__name__]
 C = refit.load('chicken', ID + '_base')
 
 # ---------- shape (hen units, before the leg drop) ----------
 C.BOUNDS = (V(-0.32, -0.001, -0.19), V(0.32, 0.45, 0.185))
 C.PATCHES = [(V(0.0, 0.37, 0.1), V(0.034, 0.43, 0.182), 0.0007), (V(0.0, -0.001, -0.04), V(0.1, 0.016, 0.075), 0.0007)]
-C.NECK2, C.HEAD, C.COMB = V(0, 0.34, 0.11), V(0, 0.385, 0.122), V(0, 0.41, 0.135)
-C.EYE_C = V(0.0158, 0.3965, 0.1385)
+C.NECK2, C.HEAD, C.COMB = V(0, 0.325, 0.11), V(0, 0.365, 0.122), V(0, 0.39, 0.135)
+C.EYE_C = V(0.0158, 0.3965 - HD, 0.1385)
 C.EYE_R = 0.006
 C.EYE_DIR = nrm([0.92, 0.12, 0.36])
 C.EYE_UP = nrm(np.array([0, 1, 0], F) - C.EYE_DIR * C.EYE_DIR[1])
@@ -51,9 +53,9 @@ BEAK = [
     (0.1675, 0.3874, 0.3858, 0.3842, 0.0015, 2.1, 2.0),
     (0.169, 0.3842, 0.3836, 0.383, 0.0005, 2.0, 2.0),
 ]
-C.TOMIUM = [(0.152, 0.3868), (0.157, 0.3866), (0.162, 0.3862), (0.166, 0.3852), (0.169, 0.3836)]
-C.MOUTH = V(0.0, 0.3836, 0.169)
-C.NOSTRIL = V(0.003, 0.394, 0.156)
+C.TOMIUM = [(0.152, 0.3868 - HD), (0.157, 0.3866 - HD), (0.162, 0.3862 - HD), (0.166, 0.3852 - HD), (0.169, 0.3836 - HD)]
+C.MOUTH = V(0.0, 0.3836 - HD, 0.169)
+C.NOSTRIL = V(0.003, 0.394 - HD, 0.156)
 
 
 def trunk(P):
@@ -69,12 +71,12 @@ def trunk(P):
 
 def neck(P):
     Q = mirror(P)
-    d = chain(Q, [V(0, 0.28, 0.078), V(0, 0.325, 0.098), V(0, 0.36, 0.112), V(0, 0.38, 0.118)], [0.05, 0.036, 0.027, 0.024], 0.012)
+    d = chain(Q, [V(0, 0.28, 0.08), V(0, 0.315, 0.1), V(0, 0.343, 0.113), V(0, 0.36, 0.12)], [0.05, 0.037, 0.029, 0.025], 0.012)
     return smin(d, ellipsoid(Q, V(0, 0.3, 0.07), V(0.056, 0.042, 0.05)), 0.02)
 
 
 def head(P):
-    Q = mirror(P)
+    Q = mirror(P) + V(0, HD, 0)
     d = ellipsoid(Q, V(0, 0.392, 0.126), V(0.019, 0.0205, 0.026))
     d = smin(d, ellipsoid(Q, V(0, 0.3895, 0.1435), V(0.0145, 0.0145, 0.0145)), 0.006)
     d = smin(d, ellipsoid(Q, V(0, 0.388, 0.11), V(0.018, 0.02, 0.016)), 0.008)
@@ -83,10 +85,10 @@ def head(P):
 
 
 def beak(P):
-    Q = mirror(P)
+    Q = mirror(P) + V(0, HD, 0)
     x, y, z = Q[:, 0], Q[:, 1], Q[:, 2]
     d = loft(Q, BEAK)
-    yt = C._tom_y(z)
+    yt = C._tom_y(z) + HD
     d = d + groove(y - yt, 0.0003, 0.0005) * sstep(0.152, 0.156, z)
     nq = np.sqrt(((z - C.NOSTRIL[2]) / 0.0022) ** 2 + ((np.abs(x) - C.NOSTRIL[0]) / 0.0008) ** 2)
     return d + 0.0005 * sstep(1.0, 0.5, nq) * sstep(0.3925, 0.3935, y)
@@ -94,9 +96,9 @@ def beak(P):
 
 C.trunk, C.neck, C.head, C.beak = trunk, neck, head, beak
 C.comb = C.wattles = lambda P: np.full(len(P), 1.0, F)
-C.HEAD_BOX = (V(-0.045, 0.36, 0.085), V(0.045, 0.43, 0.185))
-C.NECK_BOX = (V(-0.08, 0.24, 0.0), V(0.08, 0.41, 0.15))
-C.EYE_BOX = (V(-0.03, 0.385, 0.125), V(0.03, 0.41, 0.153))
+C.HEAD_BOX = (V(-0.045, 0.34, 0.085), V(0.045, 0.41, 0.185))
+C.NECK_BOX = (V(-0.08, 0.24, 0.0), V(0.08, 0.39, 0.15))
+C.EYE_BOX = (V(-0.03, 0.365, 0.125), V(0.03, 0.39, 0.153))
 TRUNK_BOX = (V(-0.12, 0.13, -0.19), V(0.12, 0.36, 0.15))
 
 
@@ -133,7 +135,7 @@ C.shape, C.parts = shape, parts
 def _spine_u(P):
     y, z = P[:, 1], P[:, 2]
     ut = 1.5 + np.clip((z + 0.112) / 0.04, -1, 0)
-    un = np.interp(y, [0.25, 0.29, 0.34, 0.385, 0.44], [1.5, 2.0, 3.0, 4.0, 5.0]).astype(F)
+    un = np.interp(y, [0.25, 0.29, 0.325, 0.365, 0.42], [1.5, 2.0, 3.0, 4.0, 5.0]).astype(F)
     yn = y - 0.29 - 0.7 * np.maximum(0, 0.075 - z)
     k = sstep(0.0, 0.02, yn)
     return ut * (1 - k) + un * k
@@ -146,7 +148,7 @@ _bt0 = C.bone_tips
 
 def bone_tips(P):
     t = _bt0(P)
-    t['comb'] = V(0, 0.43, 0.15)
+    t['comb'] = V(0, 0.41, 0.15)
     return t
 
 
@@ -181,10 +183,10 @@ def _face_zones(Pm, Nm, R):
     """the head's pattern: crown, forehead band, eye stripe, black bib and its white edge, speckled nape"""
     x, y, z = Pm[:, 0], Pm[:, 1], Pm[:, 2]
     nz = 0.001 * (fbm(Pm * 500, 2, 51) - 0.5)
-    hd = np.clip(R['head'] + R['lids'] + R['neck'] * sstep(0.355, 0.37, y), 0, 1)
+    hd = np.clip(R['head'] + R['lids'] + R['neck'] * sstep(0.335, 0.35, y), 0, 1)
     ey = C.EYE_C[1]
     crown = sstep(ey + 0.008, ey + 0.011, y + nz) * hd
-    fore = crown * sstep(0.138, 0.146, z) * sstep(0.004, 0.0, np.abs(z - 0.149 + 0.3 * (y - 0.405)))
+    fore = crown * sstep(0.138, 0.146, z) * sstep(0.004, 0.0, np.abs(z - 0.149 + 0.3 * (y - 0.385)))
     # the white stripe from the forehead back over the eye
     brow = sstep(0.0018, 0.0006, np.abs(y + nz - (ey + 0.0085 - 0.12 * (0.14 - z)))) * sstep(0.105, 0.115, z) * sstep(0.004, 0.009, x) * hd
     # the black face and throat below a line from the bill's base under the eye back to the cheek, its white edge
@@ -194,7 +196,7 @@ def _face_zones(Pm, Nm, R):
     bib = sstep(-0.001, 0.0015, lo) * sstep(edge_z - 0.001, edge_z + 0.002, z) * hd * sstep(-0.95, 0.2, Nm[:, 2] * 0 + 0.0)
     rim = (sstep(-0.0028, -0.001, lo) * sstep(0.0015, -0.001, lo) * sstep(edge_z - 0.001, edge_z + 0.002, z)
            + sstep(-0.002, 0.001, lo) * sstep(edge_z - 0.004, edge_z - 0.0015, z) * sstep(edge_z + 0.0005, edge_z - 0.001, z)) * hd
-    nape = np.clip(R['neck'] + R['head'], 0, 1) * sstep(0.11, 0.1, z) * sstep(0.36, 0.375, y) * (1 - crown)
+    nape = np.clip(R['neck'] + R['head'], 0, 1) * sstep(0.11, 0.1, z) * sstep(0.34, 0.355, y) * (1 - crown)
     return crown, fore, brow, np.clip(bib, 0, 1), np.clip(rim, 0, 1), nape
 
 
@@ -271,7 +273,7 @@ def paint_baby(P, N, c):
 
 def _baby_body(Q):
     d = ellipsoid(Q, V(0, 0.25, -0.01), V(0.075, 0.082, 0.105))
-    return smin(d, round_cone(Q, V(0, 0.29, 0.055), V(0, 0.38, 0.118), 0.04, 0.026), 0.035)
+    return smin(d, round_cone(Q, V(0, 0.29, 0.055), V(0, 0.36, 0.118), 0.04, 0.026), 0.035)
 
 
 def baby_offset(P, N, c):

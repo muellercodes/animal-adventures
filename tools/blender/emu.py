@@ -208,7 +208,7 @@ def paint(P, N, c):
     a, cov, fid = pl['a'], pl['cov'], pl['id']
     # each feather pale at its base and dark at its tip; some feathers lighter, some darker
     along = sat(-a / (1.6 * cfa))
-    col = mix(np.tile(K['tip'], (n, 1)), K['mid'], sstep(0.0, 0.35, along)[:, None] * cov[:, None] + (1 - cov[:, None]) * 0.5)
+    col = mix(np.tile(K['tip'], (n, 1)), K['mid'], sstep(0.0, 0.35, along) * cov + (1 - cov) * 0.5)
     col = mix(col, K['base'], sstep(0.35, 0.8, along) * cov * 0.8)
     col = mix(col, K['tipHi'], sstep(0.6, 0.9, fid) * 0.4)
     col = mix(col, col * 0.7, sstep(0.0, 0.3, fid) * 0.4)

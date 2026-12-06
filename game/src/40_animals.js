@@ -14447,7 +14447,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       let f = 0, hold = 0, idleT = 0, nextT = 8 + Math.random() * 20;
       const strut = (v) => {
         for (const r of rays) r.b.quaternion.copy(q.identity().slerp(r.q, v));
-        if (tail) tail.rotation.x -= 1.0 * v;
+        if (tail) tail.rotation.x -= 0.35 * v;   // (the rump's coverts lift with the fan; the tail feathers are the rays)
         if (v < 0.01) return;
         const pf = 1 + 0.1 * v;
         hips.scale.multiplyScalar(pf);
@@ -14544,9 +14544,9 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const HEN = (md) => !!md && md.look === 'hen';
     const K = { blue: hex(0x6A7482), brown: hex(0x7A6650), cream: hex(0xE0D2B0), black: hex(0x141210), leg: hex(0x7A6A5E) };
     henBird(s0, { amp: 62, rate: 16 }, { muzzle: 0.55 });
-    moveBones(s0, { neck2: [0, 0.34, 0.11], head: [0, 0.385, 0.122], comb: [0, 0.41, 0.135] });
+    moveBones(s0, { neck2: [0, 0.325, 0.11], head: [0, 0.365, 0.122], comb: [0, 0.39, 0.135] });
     // the plume: a stack of black feathers from the forehead, rising and curling forward into a teardrop
-    const plume = (md) => [0, 1, 2, 3, 4, 5].map((j) => ({ bone: 'comb', base: [(j % 2 ? 1 : -1) * 0.0007, 0.41 - j * 0.0009, 0.134 - j * 0.0012], yaw: -90 * DEG, pitch: (80 - j * 3) * DEG, roll: 90 * DEG,
+    const plume = (md) => [0, 1, 2, 3, 4, 5].map((j) => ({ bone: 'comb', base: [(j % 2 ? 1 : -1) * 0.0007, 0.39 - j * 0.0009, 0.134 - j * 0.0012], yaw: -90 * DEG, pitch: (80 - j * 3) * DEG, roll: 90 * DEG,
       len: (HEN(md) ? 0.045 : 0.075) - j * 0.003, wid: 0.017, curl: 0.45, cell: fcell(6) }));
     s0.feathers = (rest, md) => ({
       tex: [256, 128], rough: 0.8,
@@ -14564,12 +14564,12 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       babyPaint: downFeather(hex(0xB89A72), hex(0xD0B890), hex(0x5A4430)),
     });
     s0.accent = [
-      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0x1E1A18, babyCol: 0x6A5A4A, keys: [[0, 0.3935, 0.148, 0.0075, 0.0072, 0.007], [0, 0.39, 0.157, 0.0058, 0.0056, 0.0052], [0, 0.3855, 0.164, 0.003, 0.003, 0.003], [0, 0.382, 0.168, 0.0012, 0.0012, 0.0012]] },
+      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0x1E1A18, babyCol: 0x6A5A4A, keys: [[0, 0.3735, 0.148, 0.0075, 0.0072, 0.007], [0, 0.37, 0.157, 0.0058, 0.0056, 0.0052], [0, 0.3655, 0.164, 0.003, 0.003, 0.003], [0, 0.362, 0.168, 0.0012, 0.0012, 0.0012]] },
       ...babyC(birdToes([0.042, 0.007, 0.004], henToes(1.1), 0x7A6A5E, 'hpawL'), 0xB0A090),
     ];
-    s0.eyes = [Object.assign(s0.eyes[0], { p: [0.0168, 0.3975, 0.137], r: 0.0068, dir: [0.92, 0.12, 0.36], iris: 0x2A1A10, irisR: 0.9, pupilR: 0.5, babyIris: 0x1E140E })];
-    s0.mouth = [0, 0.382, 0.168];
-    s0.size = { length: 0.48, height: 0.44, radius: 0.1, eyeHeight: 0.3975 };
+    s0.eyes = [Object.assign(s0.eyes[0], { p: [0.0158, 0.3765, 0.1385], r: 0.006, dir: [0.92, 0.12, 0.36], iris: 0x2A1A10, irisR: 0.9, pupilR: 0.5, babyIris: 0x1E140E })];
+    s0.mouth = [0, 0.3636, 0.169];
+    s0.size = { length: 0.48, height: 0.42, radius: 0.1, eyeHeight: 0.3765 };
     Object.assign(s0.anim, { walk: 0.6, run: 3.2, stride: 0.18, strideMax: 2.2, canFly: true, jumpFlap: 0.8, flyLegs: [-0.2, -0.8, 1.6], flyFlex: 1.2, flyElev: [12, 4, -8], flyPitch: 0.02,
       soar: { climb: 0.5, every: 1.2, beats: 10 }, headBob: 1.0, runPitch: 0.12, lookPeriod: 1.4, lookRate: 9,
       crest: 'comb', crestHappy: 0.2, crestSleep: 0.4, crestFly: -0.3 });
@@ -14586,8 +14586,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       cmix(C, hex(0x4A3828), sstep(0.6, 0.9, Math.sin(P.x * 500) * 0.5 + 0.5) * sstep(0.3, 0.8, P.ny) * 0.7);
       C.ro = 0.95;
     };
-    // (short legs: dropBird brings the body 1.5 cm down over the feet, the same numbers as tools/blender/quail.py)
-    return scaleBird(dropBird(s0, 0.03, 0.02, 0.12), k);
+    // (short legs: dropBird brings the body 2.2 cm down over the feet, the same numbers as tools/blender/quail.py)
+    return scaleBird(dropBird(s0, 0.045, 0.02, 0.12), k);
   };
 
   // ===== PIGEON (rock dove, the city pigeon) =====
