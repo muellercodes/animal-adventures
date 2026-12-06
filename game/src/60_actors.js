@@ -29,6 +29,10 @@ Object.assign(FEAR, { cardinal: 3, bluejay: 3.5, hummingbird: 2.5, toucan: 4, sn
 // round 17: birds (a robin and a kiwi are shy, a raven is bold, a dodo had no enemies and did not run)
 Object.assign(UPRIGHT, { robin: 1, barnowl: 1, raven: 1, roboteagle: 1, kiwi: 1, dodo: 1 });
 Object.assign(FEAR, { robin: 3.5, barnowl: 5, raven: 3, roboteagle: 4, kiwi: 4, dodo: 0.5 });
+// round 20: farm, field and big birds (a pheasant and a quail flush at once, a turkey is wary, a city pigeon lets you come
+// close, an emu is curious and runs off only from something big and fast)
+Object.assign(UPRIGHT, { turkey: 1, pheasant: 1, quail: 1, pigeon: 1, emu: 1 });
+Object.assign(FEAR, { turkey: 4, pheasant: 5, quail: 5, pigeon: 2.5, emu: 3 });
 // round 17: a Chinese dragon stands its ground, but flies off if something much bigger comes at it fast
 FEAR.chinesedragon = 2;
 // round 17: a king cobra and a rattlesnake stand their ground and show off instead (SPECIES display), and slip away only
@@ -1665,6 +1669,7 @@ const CAGED = { lizard: 'terrarium', snake: 'terrarium', frog: 'terrarium', turt
 for (const sp of ['cardinal', 'bluejay', 'hummingbird', 'toucan']) CAGED[sp] = 'birdCage';   // round 16: the small birds and the toucan
 CAGED.robin = 'birdCage';   // round 17
 for (const sp of ['sparrow', 'goldfinch', 'bluebird', 'budgie', 'cockatoo']) CAGED[sp] = 'birdCage';   // round 20 (a woodpecker lives outdoors)
+CAGED.pigeon = 'birdCage';   // round 20
 CAGED.butterfly = 'terrarium';   // round 10: a caterpillar (and then its butterfly) lives in a glass tank
 for (const sp of ['gecko', 'beardeddragon', 'iguana', 'chameleon']) CAGED[sp] = 'terrarium';   // round 11: the small lizards
 CAGED.kingcobra = CAGED.rattlesnake = 'terrarium';   // round 17 (an anaconda is too big: it lives in a pen in the yard)

@@ -477,6 +477,29 @@ Object.assign(SEX_LOOK, {
   woodpecker: { base: 'm', f: { model: true, size: 0.94 } }, budgie: { base: 'm', f: { model: true } }, cockatoo: { base: 'm', f: { model: true } },
 });
 // ===== round 20: small and pet birds (end) =====
+// ===== round 20: farm, field and big birds (wild turkey, ring-necked pheasant, California quail, rock pigeon, emu) =====
+// The turkey, the pheasant and the quail walk and run and fly only in short bursts of fast beats with glides; the
+// pigeon walks with a bobbing head and flies fast; the emu runs fast and cannot fly or jump. New flag, only on these:
+// takeoff (a sound as they take off from the ground: 'clap', a pigeon's wings clapping; 'whirr', the whirring wings of
+// a flushing turkey, pheasant or quail; 65_audio). A tom turkey fans his tail when he is happy (40_animals).
+Object.assign(SPECIES, {
+  turkey: { name: 'Wild turkey', many: 'Wild turkeys', eats: ['acorn', 'seeds', 'corn', 'berries', 'bugs'], fav: 'acorn', fly: true, flySpeed: 9, outdoor: true, price: 700, egg: 0xE8D8BC, eggSpeck: [0.55, 0.42, 0.3], takeoff: 'whirr', baby: 'Poult' },
+  pheasant: { name: 'Pheasant', many: 'Pheasants', eats: ['seeds', 'corn', 'berries', 'bugs', 'worm'], fav: 'seeds', fly: true, flySpeed: 11, outdoor: true, price: 500, egg: 0xB4A27C, takeoff: 'whirr', baby: 'Pheasant chick' },
+  quail: { name: 'California quail', many: 'California quail', eats: ['seeds', 'berries', 'bugs'], fav: 'seeds', fly: true, flySpeed: 9, outdoor: true, price: 220, egg: 0xEEE6D2, eggSpeck: [0.45, 0.35, 0.25], takeoff: 'whirr', baby: 'Quail chick' },
+  pigeon: { name: 'Pigeon', many: 'Pigeons', eats: ['seeds', 'corn', 'bread'], fav: 'seeds', fly: true, flySpeed: 13, price: 180, egg: 0xF6F4EE, takeoff: 'clap', baby: 'Squab' },
+  emu: { name: 'Emu', many: 'Emus', eats: ['berries', 'seeds', 'grass', 'bugs'], fav: 'berries', outdoor: true, noJump: true, price: 1300, egg: 0x2E4A3A, baby: 'Emu chick' },
+});
+for (const id of ['pigeon', 'quail', 'pheasant', 'turkey', 'emu']) { let i = SHOP.length; while (i > 0 && SPECIES[SHOP[i - 1]].price > SPECIES[id].price) i--; SHOP.splice(i, 0, id); }
+SMALL_PREY.push('quail', 'pigeon');
+// a turkey hen is smaller and brown (her own colors on the tom's sculpt), with no beard and no display; a pheasant hen
+// is mottled buff-brown with a shorter tail; a quail hen has a plainer face and a smaller plume. Pigeons and emus: boys
+// and girls alike.
+Object.assign(SEX_LOOK, {
+  turkey: { base: 'm', m: { name: 'Wild turkey' }, f: { name: 'Turkey hen', model: true, size: 0.7 } },
+  pheasant: { base: 'm', f: { name: 'Pheasant hen', model: true, size: 0.85 } },
+  quail: { base: 'm', f: { model: true, size: 0.97 } },
+});
+// ===== round 20: farm, field and big birds (end) =====
 const sexLook =(id, sex) => (SEX_LOOK[id] && SEX_LOOK[id][sex]) || null;
 const sexOf = (id) => (S.sex && (S.sex[id] === 'm' || S.sex[id] === 'f') ? S.sex[id] : (SEX_LOOK[id] && SEX_LOOK[id].base) || 'f');
 // the grown-up's name for a boy or a girl ("Lioness", "Rooster"), else the species' own name

@@ -2355,3 +2355,67 @@ BLENDER_PY=... python3 tools/blender/coat.py sparrowf    # and goldfinchf, blueb
   sparrow 154 KB (girl 42 KB), goldfinch 166 KB (39 KB), bluebird 180 KB (44 KB), woodpecker 138 KB (girl 11 KB: her
   color map only), budgie 184 KB (37 KB), cockatoo 198 KB (girl: her json only); about a third more inside the page's
   model files. About 4 to 6 minutes of Blender each on the shared machine.
+
+## Round 20: farm, field and big birds (`turkey.py`, `pheasant.py`, `quail.py`, `pigeon.py`, `emu.py`)
+
+Five `refit.py` birds (round 16): the wild turkey, the ring-necked pheasant and the California quail on the hen
+(`chicken.py`), the rock pigeon on the chickadee, the emu on the ostrich. Each replaces the base's body parts it needs
+in the base's units; the game's specs use the same numbers (`scaleBird`, `dropBird`, `songBird`; `henWing` and
+`henBird` in 40_animals.js put the hen's wing on the birds made from her with an object `modelSpec`, so `scaleBird`
+sizes the sculpted wing's folded pose too). The three girls with their own colors are coat variants (`coat.py`).
+
+```bash
+python3 tools/blender/export_rig.py turkey      # and pheasant, quail, pigeon, emu
+VOXEL=0.0045 TRIS=6400 TEX=768 BLENDER_PY=... python3 tools/blender/make.py turkey sculpt export
+BLENDER_PY=... python3 tools/blender/coat.py turkeyf
+VOXEL=0.002 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py pheasant sculpt export
+BLENDER_PY=... python3 tools/blender/coat.py pheasantf
+VOXEL=0.001 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py quail sculpt export
+BLENDER_PY=... python3 tools/blender/coat.py quailf
+VOXEL=0.001 TRIS=6000 TEX=768 BLENDER_PY=... python3 tools/blender/make.py pigeon sculpt export
+VOXEL=0.005 TRIS=6200 TEX=1024 BLENDER_PY=... python3 tools/blender/make.py emu sculpt export
+```
+
+(Delete the `<id>-color-baby.webp` export.py writes for each of the five; nothing reads it.)
+
+- The wild turkey: the hen at 2.3 with the legs shorter (`DROP 0.025`), the head carried higher on a longer neck (the
+  game's spec moves `neck2`, `head` and `comb`). A heavy body with a deep breast, a slender neck feathered at its base
+  and bare above with caruncles (value-noise bumps down its front), a small bare head, a short stout bill, the snood
+  (a `chain` from the forehead hanging past the bill) and the wattle (a flattened `chain` down the throat) as the
+  hen's `comb` and `wattle` parts, so they ride the comb bone, which sits inside the bill's base: a poult's shrink away
+  into it. Bronze feathers each with a black tip and a copper or green band inside it (`pl['e']` bands), blacker on
+  the breast, chestnut-tipped rump coverts; a blue face, white crown, red neck. His tail is 25 feather pairs on ray
+  bones of their own (as the peacock's train, but his own display in `spec.extend`): the fan stands up in a half
+  circle, each feather's own frame turned so its upper side faces forward (rest frame to display frame, not
+  `setFromUnitVectors`, which left the side feathers edge-on), the body puffs up (the hips scaled, the thighs back),
+  the wings drop and the head draws back. The beard is blades on a `beard` bone (a horn bone for a poult; the hen's
+  coat json says `"look": "hen"`, so she has none). `turkeyf.py`: brown with pale buff edges, a bluish-gray head.
+- The ring-necked pheasant: the hen at 0.95, a slimmer, longer body, a longer neck, a sleeker head with the red wattle
+  raised round the eye, a slimmer bill, no comb. The long graduated tail (`tailFan` taper 0.72, rolled into a roof so
+  it shows from the side) and the ear tufts (on the comb bone, `anim.crest`: they rise when he calls) are blades.
+  `pheasantf.py`: mottled buff-brown with dark centers, a shorter tail (her json's look).
+- The California quail: the hen at 0.5 with short legs (`DROP 0.045`) and the head carried 2 cm (hen units) lower
+  (`HD`: the head's and the bill's shapes are the hen-sized numbers looked up `HD` higher). Plump, a big round head,
+  a short curved black bill, a knob for the plume; the plume is six stacked black blades on the comb bone, rolled to
+  face sideways and curled forward into a teardrop (shorter for her). Zones: the black bib and its white edge, the
+  white brow, the chestnut crown, the speckled nape, scaled belly, white-streaked flanks. `quailf.py`: plain face.
+- The rock pigeon: the chickadee at 2.5 (`DROP 0.005`), the head at 0.75 (looked up through its middle), a slimmer
+  body (so the folded wing and its two black bars show), a thick neck, a slender bill under a swollen white cere.
+  A slate head, an iridescent green and purple neck over slate, pale rump; the squab has sparse yellow down over gray
+  skin (the down's density 0.6). In the game it puffs out its neck (the neck bone fattens, the head keeps its size)
+  and bows when happy (`spec.extend`).
+- The emu: the ostrich at 0.74 with its own body, 1.14 times longer: the coat hangs straight down from a parting along
+  the back (a loft with boxy sides, `fbm` streaks that change fast round the body and slowly down it, a ragged lower edge cut by a
+  noisy height), a thick neck shaggy with dark feathers, hair-like plumage feathers (`_fshape`: long, narrow,
+  pointed, dark tips, a groove down each one's middle for the split shaft), blue skin only at the throat and the face,
+  three forward toes, no wing arm and no feather atlas (the game's spec has no blades). The chick: cream with dark
+  lengthwise stripes.
+- New in the pipeline, for these five only: `lowpoly_fix` (as the ostrich's) in each file: the decimation pulled
+  the thin wing arm's tip out past the sculpt, where no part claimed it and it took the head's weights (a long spike
+  from the shoulder in the game). The fix puts any game-mesh vertex farther than `FIX_D` from the sculpt back on it.
+  The emu forwards the ostrich's `uv_regions`, `uv_weight`, `UV_AVERAGE` and `lowpoly_fix`, which `refit.api` does not.
+- Budget (texture memory with mipmaps once the species is used, desktop / phone): turkey 6.39k triangles, 225 KB of
+  files (about 301 KB in the page), 10.9 / 7.6 MB, the hen's coat 89 KB, 4.3 / 2.7 MB more when a hen is on screen;
+  pheasant 5.98k, 223 KB (299 KB), 10.9 / 7.6 MB, the hen's coat 61 KB; quail 5.98k, 224 KB (300 KB), 10.9 / 7.6 MB,
+  the hen's coat 50 KB; pigeon 5.96k, 180 KB (241 KB), 9.7 / 6.4 MB; emu 6.19k, 295 KB (395 KB; its 1024 normal map
+  holds the coat's locks), 13.5 / 5.5 MB. Icons 268 KB for all thirteen. 2 to 8 minutes of Blender each.

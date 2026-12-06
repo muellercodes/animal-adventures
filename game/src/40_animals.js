@@ -12067,6 +12067,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
   COLLAR.stegosaurus = { part: 'neck', at: ['neck', 'neck2', 0.4], r: 1.2 };
   COLLAR.velociraptor = { part: 'neck', at: ['neck', 'neck2', 0.5] };
   COLLAR.pterodactyl = { part: 'neck', at: ['neck', 'neck2', 0.3] };
+  // ===== round 20: farm, field and big birds (on the bodies they are made from)
+  Object.assign(COLLAR, { turkey: COLLAR.chicken, pheasant: COLLAR.chicken, quail: COLLAR.chicken, pigeon: COLLAR.chickadee, emu: COLLAR.ostrich });
   // segments around the neck; how far up the fur shells the band rides (fraction of the visible fur length)
   const COLLAR_N = 20, COLLAR_LIFT = 0.8;
   // fuzz factor of a loft surface at arc s, angle th (same noise as buildLoft)
@@ -14826,6 +14828,370 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
   };
   Object.assign(COLLAR, { sparrow: COLLAR.chickadee, goldfinch: COLLAR.chickadee, bluebird: COLLAR.chickadee, woodpecker: COLLAR.chickadee, budgie: COLLAR.cockatiel, cockatoo: COLLAR.cockatiel });
   // ===== round 20: small and pet birds (end) =====
+  // ===== round 20: farm, field and big birds (wild turkey, ring-necked pheasant, California quail, rock pigeon, emu) =====
+  // All five are made from existing birds, as in rounds 16 and 17: the turkey, the pheasant and the quail from the hen
+  // (scaleBird; the turkey's legs shorter with dropBird), the pigeon from the chickadee (songBird), the emu from the
+  // ostrich (scaleBird). Their sculpts (tools/blender/<id>.py) use the same numbers (tools/blender/refit.py).
+  ids.push('turkey', 'pheasant', 'quail', 'pigeon', 'emu');
+  // round 20: the hen's wing (the same bones and blades as SPEC.chicken's) with a bird's own wingbeat; atlas: the
+  // sculpted model's blades. henBird puts it on a spec made from the hen, with an object modelSpec (the hen's own is a
+  // function, which scaleBird leaves alone, so its folded wing would not be sized).
+  const henWing = (atlas, flap) => stdWing({
+    s: 0.92, sh: [0.06, 0.29, 0.05], prim: 0.85, wid: 1.15, tip: 0.5, atlas,
+    folded: atlas ? { roll: -78, yaw: 0, pitch: 10 } : { roll: -38, yaw: 3, pitch: 8 }, foldedPos: atlas ? [0.022, 0.0, -0.02] : [0.012, 0.0, -0.02],
+    featherFold: { tert: [110, 102], sec: [104, 90], prim: [96, 88] },
+    flap: Object.assign({ amp: 50, rate: 7, upFold: 0.3, twist: 10, glide: 3 }, flap),
+    cells: atlas ? { prim: 0, sec: 1, gcov: 2, lcov: 3, tert: 2, pcov: 3 } : { prim: 0, sec: 1, gcov: 2, lcov: 2, tert: 2, pcov: 2 },
+  });
+  function henBird(s0, flap, baby) {
+    const W = henWing(false, flap), WA = henWing(true, flap);
+    s0.bones = [...s0.bones.filter(notWing), ...W.bones];
+    s0.anim.wing = W.wing;
+    s0.modelSpec = { anim: { wing: WA.wing }, baby: Object.assign({ muzzle: 0.42, fluff: 0, wing: 0.12, eye: 1.0 }, baby) };
+    return { W, WA };
+  }
+  const henMoveBones = (s, NB) => { s.bones = s.bones.map((b) => (NB[b[0]] ? [b[0], b[1], ...NB[b[0]], ...b.slice(5)] : b)); };   // round 20 lead: renamed (the water birds have a moveBones of their own)
+  const henToes = (f) => [{ a: -30, len: 0.045, r: 0.0045, claw: 0.008 }, { a: 0, len: 0.055, r: 0.005, claw: 0.009 }, { a: 30, len: 0.043, r: 0.0045, claw: 0.008 }, { a: 180, len: 0.025, r: 0.004, lift: 0.004, claw: 0.007 }]
+    .map((t) => Object.assign(t, { len: t.len * f, r: t.r * f, claw: t.claw * f, clawCol: 0x4A3E34 }));
+
+  // ===== TURKEY (wild turkey) =====
+  // About 1.1 m long and 1 m tall: the hen's body at 2.3 times her size with shorter legs (dropBird) and the head
+  // carried higher on a longer neck. The tom: dark bronze body feathers with copper and green sheen and black tips,
+  // a bare blue and red head, a red wattle under the chin and a fleshy red snood hanging over the bill (both on the comb
+  // bone, so a poult has none), a black hair-like beard on the breast (feather blades on a bone of its own), barred
+  // wings and a big tail of chestnut-tipped feathers. Each tail feather and its covert are on a ray bone of their own (as
+  // the peacock's train: 25 rays, the species' horn bones for a poult), so when he is happy, or now and then when he
+  // stands about, he fans the tail up into a full upright half circle, puffs up his body feathers and drops his wings
+  // (spec.extend). The hen (turkeyf.json, "look": "hen": her own colors on his sculpt, SEX_LOOK size 0.7): brown with
+  // pale feather edges, no beard, no display. The poult: buff-brown down with dark marks on the head. Walks; flies only
+  // in short strong bursts (anim.soar with fast beats).
+  SPEC.turkey = () => {
+    const k = 2.3, D = 0.025, s0 = SPEC.chicken();
+    const HEN = (md) => !!md && md.look === 'hen';
+    const K = { bronze: hex(0x3E3022), bronzeHi: hex(0x5E4A2E), black: hex(0x16120E), chest: hex(0x6E4424), buff: hex(0xC8A070), white: hex(0xE6E2D8), red: hex(0xB8262A), blue: hex(0x8EAACC), leg: hex(0xA8807A) };
+    henBird(s0, { amp: 58, rate: 6 }, { muzzle: 0.5 });
+    // (the comb bone, under the snood and the wattle, sits inside the bill's base: for a poult they shrink away into it)
+    henMoveBones(s0, { neck2: [0, 0.36, 0.112], head: [0, 0.425, 0.128], comb: [0, 0.43, 0.15] });
+    // the tail: 25 rays (bones on the hips: trainC and tr1L..tr12L with their R twins), each with one tail feather and
+    // one covert over it; at rest a closed tail sloping down behind (the outer feathers a little lower), displayed a
+    // half circle standing up behind him (hen units, before the leg drop)
+    const TR = { y: 0.3, z: -0.14, n: 12, spread: 1.6, fan: 7.4, slope: -24, roof: 0.35 };
+    const trSlope = (i) => TR.slope - TR.roof * Math.abs(i);
+    const trName = (i) => (i ? 'tr' + Math.abs(i) + (i > 0 ? 'L' : 'R') : 'trainC');
+    s0.bones.push(['trainC', 'hips', 0, TR.y, TR.z], ['beard', 'hips', 0, 0.272, 0.142]);
+    for (let i = 1; i <= TR.n; i++) s0.bones.push(['tr' + i + 'L', 'hips', 0.002 * i, TR.y, TR.z, 1]);
+    const fan = () => {
+      const out = [];
+      for (let i = 0; i <= TR.n; i++) {
+        const th = trSlope(i) * DEG, a = i * TR.spread * DEG, d = [Math.sin(a) * Math.cos(th), Math.sin(th), -Math.cos(a) * Math.cos(th)];
+        const at = (s, dy) => [0.002 * i + d[0] * s, TR.y + d[1] * s + dy, TR.z + d[2] * s];
+        const b = { bone: trName(i), mirror: i > 0, yaw: (90 + i * TR.spread) * DEG, pitch: th, roll: 0 };
+        out.push(Object.assign({ base: at(0.008, (TR.n - i) * 0.0005), len: 0.175, wid: 0.05, curl: 0.03, cell: fcell(5) }, b));
+        out.push(Object.assign({ base: at(0.0, 0.006 + (TR.n - i) * 0.0005), len: 0.1, wid: 0.05, curl: 0.04, cell: fcell(6) }, b));
+      }
+      return out;
+    };
+    // the beard: a tuft of coarse black bristles hanging from the breast
+    const beard = [0, 1, 2, 3, 4, 5, 6].map((j) => ({ bone: 'beard', base: [(j - 3) * 0.0011, 0.272 - Math.abs(j - 3) * 0.0006, 0.142], yaw: -90 * DEG + (j - 3) * 0.06, pitch: (-66 + Math.abs(j - 3) * 2) * DEG,
+      roll: (j % 2 ? 90 : 0) * DEG, len: 0.095 - Math.abs(j - 3) * 0.007, wid: 0.009, curl: 0.0, cell: fcell(7) }));
+    s0.feathers = (rest, md) => ({
+      tex: [256, 128], rough: 0.68,
+      list: [...henWing(!!md).feathers, ...fan(), ...(HEN(md) ? [] : beard)],
+      paint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 0 || kk === 1) { vane(s, t, C, K.black, hex(0x2A2620), K.black); cmix(C, K.white, sstep(0.55, 0.8, Math.sin(t * 34) * 0.5 + 0.5) * 0.8); }
+        else if (kk === 5) { vane(s, t, C, K.chest, K.black, K.black); cmix(C, K.black, sstep(0.55, 0.85, Math.sin(t * 40) * 0.5 + 0.5) * 0.5 * sstep(0.85, 0.7, t)); cmix(C, K.black, sstep(0.8, 0.83, t)); cmix(C, K.buff, sstep(0.9, 0.93, t)); }
+        else if (kk === 6) { vane(s, t, C, K.bronze, K.bronzeHi, K.black); cmix(C, K.chest, sstep(0.82, 0.88, t)); }
+        else if (kk === 7) cset(C, K.black);
+        else { vane(s, t, C, K.bronze, K.bronzeHi, K.black); cmix(C, K.black, sstep(0.82, 0.9, t)); }
+      },
+      babyPaint: downFeather(hex(0xB89A70), hex(0xD0B890), hex(0x6A5038)),
+    });
+    s0.fur = s0.fur.map((f) => (f.name === 'head' ? Object.assign({}, f, { keys: f.keys.map((q) => [q[0], q[1] + 0.022, q[2] + 0.004, q[3] * 0.75, q[4] * 0.72, q[5] * 0.72, ...q.slice(6)]) }) : f));
+    s0.accent = [
+      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0xC8B8A0, babyCol: 0xC0A088, keys: [[0, 0.4325, 0.146, 0.0055, 0.005, 0.005], [0, 0.4305, 0.153, 0.0045, 0.0042, 0.0042], [0, 0.4275, 0.159, 0.0026, 0.0025, 0.0025], [0, 0.4255, 0.1625, 0.001, 0.001, 0.001]] },
+      { kind: 'sphere', bone: 'comb', c: [0, 0.428, 0.157], r: 0.004, s: [0.55, 2.2, 0.6], col: 0xB8262A },
+      { kind: 'sphere', bone: 'comb', c: [0, 0.41, 0.136], r: 0.008, s: [0.4, 1.5, 0.8], col: 0xB8262A },
+      ...babyC(birdToes([0.042, 0.007, 0.004], henToes(1.15), 0xA8807A, 'hpawL'), 0xC8A890),
+    ];
+    s0.eyes = [Object.assign(s0.eyes[0], { p: [0.0108, 0.4345, 0.1365], r: 0.0034, dir: [0.94, 0.1, 0.32], iris: 0x3A2A1A, irisR: 0.88, pupilR: 0.5, babyIris: 0x1E140E })];
+    s0.mouth = [0, 0.4255, 0.1625];
+    s0.size = { length: 0.48, height: 0.44, radius: 0.1, eyeHeight: 0.4345 };
+    Object.assign(s0.anim, { walk: 0.9, run: 3.0, stride: 0.22, canFly: true, jumpFlap: 0.8, flyLegs: [-0.2, -0.8, 1.6], flyFlex: 1.2, flyElev: [12, 4, -10], flyPitch: 0.05,
+      soar: { climb: 0.6, every: 2.2, beats: 7 }, headBob: 0.8, lookPeriod: 2.0, lookRate: 6, lookAmp: 0.8 });
+    const roles = { comb: 'horn', beard: 'horn', trainC: 'horn' };
+    for (let i = 1; i <= TR.n; i++) roles['tr' + i + 'L'] = roles['tr' + i + 'R'] = 'horn';
+    s0.baby = Object.assign(s0.baby, { tail: 0.25, roles });
+    s0.paint = (P, C) => {
+      cset(C, K.bronze);
+      if (P.part === 'body' || P.part === 'drum' || P.part === 'wcov') { cmix(C, K.bronzeHi, sstep(0.3, 0.9, P.ny) * 0.4); cmix(C, K.black, sstep(0.55, 0.8, cells(P.x * 60, P.y * 60, P.z * 60)) * 0.5); }
+      if (P.part === 'head') { cset(C, K.red); cmix(C, K.blue, sstep(0.428, 0.434, P.y)); }
+      if (P.part === 'leg') { cset(C, K.leg); C.ro = 0.55; }
+      if (P.part !== 'leg') C.ro = 0.7;
+    };
+    s0.babyPaint = (P, C) => {
+      if (P.part === 'leg') { cset(C, hex(0xC8A890)); return; }
+      downPaint(C, P, hex(0xC0A274), 0.1);
+      cmix(C, hex(0x7A5A38), sstep(0.3, 0.8, P.ny) * 0.5);
+      C.ro = 0.95;
+    };
+    // the display (round 20; after the peacock's): the rays swing up into the fan, the real tail under it lifts, the
+    // body puffs up (the legs keep their size, as in the round 19 shake), the wings drop and the head draws back
+    s0.extend = (R, A) => {
+      if (A.mid === 'turkeyf') return null;
+      const B = R.bones, hips = B.hips, tail = B.tail, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+      const rays = [], frame = (d, n) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, new THREE.Vector3().crossVectors(d, n)));
+      for (let i = -TR.n; i <= TR.n; i++) {
+        const b = B[trName(i)];
+        if (!b) continue;
+        const a = i * TR.spread * DEG, th = trSlope(i) * DEG, ph = i * TR.fan * DEG;
+        // (each feather's own frame turns too: its upper side at rest faces forward in the fan, so every feather is
+        // seen flat from in front, overlapping its neighbours)
+        const rest = new THREE.Vector3(Math.sin(a) * Math.cos(th), Math.sin(th), -Math.cos(a) * Math.cos(th));
+        const rn = new THREE.Vector3(-Math.sin(a) * Math.sin(th), Math.cos(th), Math.cos(a) * Math.sin(th));
+        const disp = new THREE.Vector3(Math.sin(ph), Math.cos(ph), -0.08).normalize();
+        const dn = new THREE.Vector3(0, 0, 1).addScaledVector(disp, -disp.z).normalize();
+        rays.push({ b, q: frame(disp, dn).multiply(frame(rest, rn).invert()), disp });
+      }
+      let f = 0, hold = 0, idleT = 0, nextT = 8 + Math.random() * 20;
+      const strut = (v) => {
+        for (const r of rays) r.b.quaternion.copy(q.identity().slerp(r.q, v));
+        if (tail) tail.rotation.x -= 0.35 * v;   // (the rump's coverts lift with the fan; the tail feathers are the rays)
+        if (v < 0.01) return;
+        const pf = 1 + 0.1 * v;
+        hips.scale.multiplyScalar(pf);
+        for (const nm of ['thighL', 'thighR']) if (B[nm]) B[nm].scale.multiplyScalar(1 / pf);
+        q2.setFromAxisAngle(X, -0.45 * v);
+        for (const nm of ['wingL', 'wingR']) if (B[nm]) B[nm].quaternion.premultiply(q2);
+        if (B.neck) B.neck.rotation.x -= 0.2 * v;
+        if (B.head) B.head.rotation.x += 0.15 * v;
+      };
+      // (the menu picture shows him displaying: spec.icon sets the fan up on its own rig)
+      R.trainFan = strut;
+      return (dt, st) => {
+        if ((R.age || 0) < 0.6) return;
+        if ((st.happy || 0) > 0.6) hold = Math.max(hold, 5);
+        idleT = (st.idle || 0) > 3 && st.mode === 'ground' ? idleT + dt : 0;
+        if (idleT > nextT) { hold = 6 + Math.random() * 5; idleT = 0; nextT = 15 + Math.random() * 30; }
+        hold = Math.max(0, hold - dt);
+        f = damp(f, hold > 0 && st.mode === 'ground' && (st.speed || 0) < 1.0 && !((st.eat || 0) > 0.1) ? 1 : 0, hold > 0 ? 2.6 : 2.0, dt);
+        strut(f);
+        if (f > 0.85) { const t = st.t || 0; for (const r of rays) { q2.setFromAxisAngle(r.disp, Math.sin(t * 27 + r.disp.x * 3) * 0.02 * sstep(0.85, 1, f)); r.b.quaternion.premultiply(q2); } }
+      };
+    };
+    s0.icon = (R) => (R.age < 0.6 || !R.trainFan ? null : (R.trainFan(1), { size: 1.45, at: [0, 0.56, -0.12], dir: [0.6, 0.2, 1] }));
+    return scaleBird(dropBird(s0, D, 0.02, 0.12), k);
+  };
+
+  // ===== PHEASANT (ring-necked pheasant) =====
+  // About 80 cm with the long tail: the hen's body at 0.95 of her size, slimmer, on a longer neck. The cock: an
+  // iridescent green-purple head with small ear tufts (feather blades on the comb bone: they rise when he calls), bare
+  // red face wattles, a white neck ring, a copper-gold body with dark scalloped marks, a long pointed barred tail of
+  // about 50 cm (the middle feathers longest). The hen (pheasantf.json, "look": "hen", SEX_LOOK size 0.85): mottled
+  // buff-brown all over with a shorter tail, no tufts. The chick: striped buff fluff. Walks and runs; flushes up in a
+  // burst of fast beats, then glides (anim.soar).
+  SPEC.pheasant = () => {
+    const k = 0.95, s0 = SPEC.chicken();
+    const HEN = (md) => !!md && md.look === 'hen';
+    const K = { copper: hex(0xB0602A), gold: hex(0xC8883A), dark: hex(0x2A1A10), green: hex(0x1E3A2A), purple: hex(0x3A2450), white: hex(0xEEEAE0), tail: hex(0x9A7A4E), leg: hex(0x8A7A6A) };
+    henBird(s0, { amp: 60, rate: 11 }, null);
+    henMoveBones(s0, { neck2: [0, 0.36, 0.118], head: [0, 0.412, 0.133], comb: [0, 0.426, 0.118] });
+    const tufts = (md) => (HEN(md) ? [] : [0, 1].map((j) => ({ bone: 'comb', mirror: true, base: [0.0055, 0.4262 - j * 0.0015, 0.122 - j * 0.004], yaw: (112 + j * 8) * DEG, pitch: (34 - j * 8) * DEG, roll: 60 * DEG, len: 0.017 - j * 0.003, wid: 0.0055, curl: 0.05, cell: fcell(7) })));
+    s0.feathers = (rest, md) => ({
+      tex: [256, 128], rough: 0.7,
+      list: [
+        ...henWing(!!md).feathers,
+        // the long, pointed, graduated tail (the middle pair longest), carried a little raised, short coverts over it
+        ...tailFan('tail', [0, 0.302, -0.132], 12, HEN(md) ? 0.3 : 0.52, 0.03, 9, 6, 4, { dx: 0.012, dy: 0.004, dz: 0.004, roll: 55, taper: 0.72, curl: 0.02, tip: 0.6 }),
+        ...tailFan('tail', [0, 0.31, -0.115], 7, 0.08, 0.04, 22, 14, 6, { dx: 0.016, taper: 0.15, curl: 0.06 }),
+        ...tufts(md),
+      ],
+      paint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 4) { vane(s, t, C, K.tail, hex(0x7A5A3A), K.dark); cmix(C, K.dark, sstep(0.6, 0.85, Math.sin(t * 60) * 0.5 + 0.5) * 0.85); }
+        else if (kk === 0 || kk === 1) { vane(s, t, C, hex(0x6A5A44), hex(0x8A7A5E), K.dark); cmix(C, hex(0xC8B890), sstep(0.6, 0.85, Math.sin(t * 30) * 0.5 + 0.5) * 0.5); }
+        else if (kk === 7) vane(s, t, C, K.green, K.purple, K.dark);
+        else { vane(s, t, C, K.copper, K.gold, K.dark); cmix(C, K.dark, sstep(0.75, 0.88, t) * sstep(0.5, 0.1, Math.abs(s - 0.5) * 2) * 0.8); }
+      },
+      babyPaint: downFeather(hex(0xC8A870), hex(0xDCC490), hex(0x5A4430)),
+    });
+    s0.accent = [
+      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0xD8C8A0, babyCol: 0xC8A880, keys: [[0, 0.4155, 0.149, 0.0062, 0.0058, 0.0056], [0, 0.4125, 0.158, 0.0048, 0.0045, 0.0044], [0, 0.4085, 0.166, 0.0026, 0.0026, 0.0025], [0, 0.4055, 0.171, 0.001, 0.001, 0.001]] },
+      ...babyC(birdToes([0.042, 0.007, 0.004], henToes(1.0), 0x8A7A6A, 'hpawL'), 0xC8B090),
+    ];
+    s0.eyes = [Object.assign(s0.eyes[0], { p: [0.0128, 0.4195, 0.142], r: 0.0046, dir: [0.93, 0.12, 0.34], iris: 0xB88A2A, irisR: 0.82, pupilR: 0.45, babyIris: 0x1E140E })];
+    s0.mouth = [0, 0.4055, 0.171];
+    s0.size = { length: 0.84, height: 0.45, radius: 0.09, eyeHeight: 0.4195 };
+    Object.assign(s0.anim, { walk: 1.0, run: 3.6, stride: 0.24, canFly: true, jumpFlap: 0.8, flyLegs: [-0.2, -0.8, 1.6], flyFlex: 1.2, flyElev: [14, 4, -8], flyPitch: 0.02,
+      soar: { climb: 0.5, every: 1.6, beats: 8 }, headBob: 0.9, runPitch: 0.2, lookPeriod: 1.8, lookRate: 8, flyTail: 0.0,
+      crest: 'comb', crestHappy: 0.5, crestSleep: -0.3, crestFly: -0.3 });
+    s0.paint = (P, C) => {
+      cset(C, K.copper);
+      if (P.part === 'body' || P.part === 'drum' || P.part === 'wcov') { cmix(C, K.gold, sstep(-0.2, -0.8, P.ny) * 0.3); cmix(C, K.dark, sstep(0.6, 0.85, cells(P.x * 90, P.y * 90, P.z * 90)) * 0.6); }
+      if (P.part === 'body' && P.y > 0.33) { cset(C, K.green); cmix(C, K.white, sstep(0.335, 0.34, P.y) * sstep(0.35, 0.345, P.y)); }
+      if (P.part === 'head') cset(C, K.green);
+      if (P.part === 'leg') { cset(C, K.leg); C.ro = 0.55; }
+      if (P.part !== 'leg') C.ro = 0.72;
+    };
+    s0.babyPaint = (P, C) => {
+      if (P.part === 'leg') { cset(C, hex(0xC8B090)); return; }
+      downPaint(C, P, hex(0xC8A872), 0.1);
+      cmix(C, hex(0x5A4430), sstep(0.6, 0.9, Math.sin(P.x * 400) * 0.5 + 0.5) * sstep(0.3, 0.8, P.ny) * 0.7);
+      C.ro = 0.95;
+    };
+    return scaleBird(s0, k);
+  };
+
+  // ===== QUAIL (California quail) =====
+  // About 25 cm, plump: the hen's body at 0.5 of her size, rounder, on shorter legs, the head on a short neck. The male: a blue-gray
+  // breast, a cream belly scaled in chestnut and black, a brown back, a black face and throat edged in white, and a
+  // black teardrop plume curling forward from the crown (feather blades on the comb bone, so a chick has none). The
+  // female (quailf.json, "look": "hen"): a plainer gray-brown face and a smaller plume. The chick: tiny and striped
+  // brown and buff. Runs more than it flies, with quick little steps, and flushes in a whirring burst.
+  SPEC.quail = () => {
+    const k = 0.5, s0 = SPEC.chicken();
+    const HEN = (md) => !!md && md.look === 'hen';
+    const K = { blue: hex(0x6A7482), brown: hex(0x7A6650), cream: hex(0xE0D2B0), black: hex(0x141210), leg: hex(0x7A6A5E) };
+    henBird(s0, { amp: 62, rate: 16 }, { muzzle: 0.55 });
+    henMoveBones(s0, { neck2: [0, 0.325, 0.11], head: [0, 0.365, 0.122], comb: [0, 0.39, 0.135] });
+    // the plume: a stack of black feathers from the forehead, rising and curling forward into a teardrop
+    const plume = (md) => [0, 1, 2, 3, 4, 5].map((j) => ({ bone: 'comb', base: [(j % 2 ? 1 : -1) * 0.0007, 0.39 - j * 0.0009, 0.134 - j * 0.0012], yaw: -90 * DEG, pitch: (80 - j * 3) * DEG, roll: 90 * DEG,
+      len: (HEN(md) ? 0.034 : 0.075) - j * 0.003, wid: 0.02, curl: 0.8, cell: fcell(6) }));
+    s0.feathers = (rest, md) => ({
+      tex: [256, 128], rough: 0.8,
+      list: [
+        ...henWing(!!md).feathers,
+        ...tailFan('tail', [0, 0.3, -0.13], 8, 0.105, 0.04, 22, 8, 4, { dx: 0.012, dy: 0.004, roll: 30, taper: 0.15, curl: 0.04 }),
+        ...plume(md),
+      ],
+      paint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 6) vane(s, t, C, K.black, hex(0x2A2622), K.black);
+        else if (kk === 4) vane(s, t, C, K.blue, hex(0x58606A), K.black);
+        else vane(s, t, C, K.brown, hex(0x8C7860), hex(0x4A3E30));
+      },
+      babyPaint: downFeather(hex(0xB89A72), hex(0xD0B890), hex(0x5A4430)),
+    });
+    s0.accent = [
+      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0x1E1A18, babyCol: 0x6A5A4A, keys: [[0, 0.3735, 0.148, 0.0075, 0.0072, 0.007], [0, 0.37, 0.157, 0.0058, 0.0056, 0.0052], [0, 0.3655, 0.164, 0.003, 0.003, 0.003], [0, 0.362, 0.168, 0.0012, 0.0012, 0.0012]] },
+      ...babyC(birdToes([0.042, 0.007, 0.004], henToes(1.1), 0x7A6A5E, 'hpawL'), 0xB0A090),
+    ];
+    s0.eyes = [Object.assign(s0.eyes[0], { p: [0.0158, 0.3765, 0.1385], r: 0.006, dir: [0.92, 0.12, 0.36], iris: 0x2A1A10, irisR: 0.9, pupilR: 0.5, babyIris: 0x1E140E })];
+    s0.mouth = [0, 0.3636, 0.169];
+    s0.size = { length: 0.48, height: 0.42, radius: 0.1, eyeHeight: 0.3765 };
+    Object.assign(s0.anim, { walk: 0.6, run: 3.2, stride: 0.18, strideMax: 2.2, canFly: true, jumpFlap: 0.8, flyLegs: [-0.2, -0.8, 1.6], flyFlex: 1.2, flyElev: [12, 4, -8], flyPitch: 0.02,
+      soar: { climb: 0.5, every: 1.2, beats: 10 }, headBob: 1.0, runPitch: 0.12, lookPeriod: 1.4, lookRate: 9,
+      crest: 'comb', crestHappy: 0.2, crestSleep: 0.4, crestFly: -0.3 });
+    s0.paint = (P, C) => {
+      cset(C, K.brown);
+      if (P.part === 'body') { cmix(C, K.blue, sstep(0.0, 0.08, P.z) * sstep(0.1, -0.4, P.ny)); cmix(C, K.cream, sstep(-0.5, -0.9, P.ny) * sstep(0.06, 0.0, P.z)); }
+      if (P.part === 'head') { cset(C, K.black); cmix(C, K.brown, sstep(0.4, 0.8, P.ny)); }
+      if (P.part === 'leg') { cset(C, K.leg); C.ro = 0.55; }
+      if (P.part !== 'leg') C.ro = 0.82;
+    };
+    s0.babyPaint = (P, C) => {
+      if (P.part === 'leg') { cset(C, hex(0xB0A090)); return; }
+      downPaint(C, P, hex(0xC0A07A), 0.1);
+      cmix(C, hex(0x4A3828), sstep(0.6, 0.9, Math.sin(P.x * 500) * 0.5 + 0.5) * sstep(0.3, 0.8, P.ny) * 0.7);
+      C.ro = 0.95;
+    };
+    // (short legs: dropBird brings the body 2.2 cm down over the feet, the same numbers as tools/blender/quail.py)
+    return scaleBird(dropBird(s0, 0.045, 0.02, 0.12), k);
+  };
+
+  // ===== PIGEON (rock dove, the city pigeon) =====
+  // About 33 cm: the chickadee's body at 2.5 times its size with shorter legs (songBird drop), a smaller head (its own
+  // sculpt) and longer pointed wings. Blue-gray with two black bars across each wing, an iridescent green and purple
+  // neck, an orange-red eye, a white cere over a short dark bill, a dark band at the tail's tip, pink feet. Walks with
+  // its head bobbing (round 19), coos and puffs out its neck feathers when it is happy (spec.extend), claps its wings as
+  // it takes off (SPECIES takeoff 'clap'), flies fast with steady beats and glides. The squab: sparse yellow fluff over
+  // gray skin. Boys and girls look alike.
+  SPEC.pigeon = () => {
+    const K = { gray: hex(0x8A909C), grayLt: hex(0xA4AAB6), dark: hex(0x3A3E46), black: hex(0x1A1A1E), green: hex(0x3E7A5A) };
+    const s = songBird({
+      k: 2.5, lenK: 1.0, drop: 0.005,
+      bill: [[0, 0.0719, 0.0446, 0.0017, 0.0019, 0.0018], [0, 0.0716, 0.048, 0.0012, 0.0013, 0.0013], [0, 0.0711, 0.0506, 0.0008, 0.0009, 0.0008], [0, 0.0704, 0.0523, 0.0004, 0.0004, 0.0004]],
+      billCol: 0x2A2626, babyBillCol: 0x8A7A6A, legCol: 0xC8706E, claw: 0x2A2424, babyLeg: 0xB08A84,
+      gape: [0.0016, 0.0712, 0.0458], mouth: [0, 0.0704, 0.0523],
+      eye: { p: [0.0079 * 2.5, (0.0757 - 0.005) * 2.5, 0.0452 * 2.5], r: 0.0019 * 2.5, iris: 0xD8501E, irisR: 0.82, pupilR: 0.38, rim: 0x5A2A10, babyIris: 0x2A2020 },
+      // (the folded wing a little farther out and turned more upright on the side, so its two black bars show)
+      wing: { s: 0.27, prim: 1.15, wid: 1.15, tip: 0.3, flap: { amp: 72, rate: 7, upFold: 0.4, twist: 10, glide: 5 }, folded: { roll: -62 }, foldedPos: [0.0048, 0.0008, -0.002] },
+      tail: (md, P3, k) => tailFan('tail', P3([0, 0.05, -0.036]), md ? 12 : 8, 0.05 * k, 0.017 * k, 15, -4, 5, { dx: 0.009 * k, dy: 0.002 * k, dz: 0.002 * k, roll: 16, taper: 0.04, curl: 0.03, tip: md ? undefined : 0.9 }),
+      down: [0xC8B870, 0xA49C90],
+      paint(q, C) {
+        cset(C, K.gray);
+        cmix(C, K.grayLt, sstep(0.2, 0.8, q.ny) * 0.25);
+        if (q.part === 'head') cset(C, K.dark);
+        if (q.part === 'body' && q.y > 0.058) cmix(C, K.green, 0.6);
+        if (q.part === 'leg') cset(C, hex(0xC8706E));
+      },
+      featherPaint(u, t, C) {
+        const kk = Math.floor(u * FNC), s2 = fract(u * FNC);
+        if (kk === 0) vane(s2, t, C, K.dark, hex(0x4A4E56), K.black);
+        else if (kk === 1 || kk === 2) { vane(s2, t, C, K.gray, K.grayLt, K.dark); cmix(C, K.black, sstep(0.72, 0.8, t)); }
+        else if (kk === 5) { vane(s2, t, C, K.gray, K.grayLt, K.dark); cmix(C, K.black, sstep(0.78, 0.84, t)); }
+        else vane(s2, t, C, K.gray, K.grayLt, K.dark);
+      },
+      anim: { walk: 0.6, run: 1.8, standPitch: -0.3, headBob: 1.1, lookPeriod: 1.8, lookRate: 7, fstyle: 'flap', fl: { bob: 0.03, sweep: 8 } },
+      baby: { head: 1.5, muzzle: 1.0 },
+    });
+    // round 20: cooing, happy: the neck feathers puff out (the neck bone fattens, the head keeps its size) and the head
+    // bows now and then
+    s.extend = (R) => {
+      const B = R.bones, nk = B.neck, hd = B.head;
+      let f = 0, hold = 0;
+      return (dt, st) => {
+        if (!nk || !hd || (R.age || 0) < 0.6) return;
+        if ((st.happy || 0) > 0.6) hold = 4;
+        hold = Math.max(0, hold - dt);
+        f = damp(f, hold > 0 && st.mode === 'ground' && (st.speed || 0) < 1 ? 1 : 0, 3, dt);
+        if (f < 0.002 && nk.scale.x === 1) return;
+        nk.scale.set(1 + 0.32 * f, 1 + 0.12 * f, 1 + 0.28 * f);
+        hd.scale.set(1 / nk.scale.x, 1 / nk.scale.y, 1 / nk.scale.z);
+        const bow = sstep(0.6, 1, Math.sin((st.t || 0) * 2.4)) * f;
+        nk.rotation.x += 0.45 * bow; hd.rotation.x -= 0.25 * bow;
+      };
+    };
+    return s;
+  };
+
+  // ===== EMU =====
+  // About 1.7 m tall, the second tallest bird: the ostrich's body at 0.74 of its size, built heavier and lower: a
+  // rounded body of shaggy gray-brown feathers that droop like hair over its sides and thighs (each feather is split in
+  // two; they hang in long dark-tipped tufts), a bare blue-gray neck and face with sparse dark feathers, dark feathers
+  // on the crown, a red-brown eye, a short broad dark bill, tiny wings hidden in the feathers (no feather blades at
+  // all: the shaggy coat is the sculpt), long strong scaly legs and three toes on each foot. It runs fast (like the
+  // ostrich, but with its wings tucked in) and cannot fly or jump. The chick: cream with dark brown stripes along its
+  // body. Boys and girls look alike.
+  SPEC.emu = () => {
+    const k = 0.74, s0 = SPEC.ostrich();
+    const K = { brown: hex(0x6A5A48), dark: hex(0x2E2620), pale: hex(0x8A7A64), blue: hex(0x8A9AAE), leg: hex(0x5E5650) };
+    const toes = [{ a: -24, len: 0.12, r: 0.022, claw: 0.026, clawCol: 0x2A2420 }, { a: 0, len: 0.15, r: 0.026, claw: 0.03, clawCol: 0x2A2420 }, { a: 24, len: 0.12, r: 0.022, claw: 0.026, clawCol: 0x2A2420 }];
+    s0.accent = [
+      { kind: 'loft', bone: 'head', segs: 8, cap1: 2, capLen1: 0.4, col: 0x2E2A28, babyCol: 0x6A6058, keys: [[0, 2.27, 0.5, 0.026, 0.014, 0.016, 2.4], [0, 2.262, 0.535, 0.022, 0.011, 0.012, 2.4], [0, 2.252, 0.562, 0.014, 0.007, 0.008, 2.2], [0, 2.244, 0.575, 0.005, 0.004, 0.004, 2.0]] },
+      ...babyC(birdToes([0.15, 0.03, 0.06], toes, 0x5E5650, 'hpawL'), 0x9A8E80),
+    ];
+    s0.feathers = () => ({ tex: [256, 128], rough: 0.9, list: [], paint(u, t, C) { cset(C, K.brown); }, babyPaint: downFeather(hex(0xE0D4B8), hex(0xEEE4CC), hex(0x5A4430)) });
+    s0.eyes = [Object.assign(s0.eyes[0], { iris: 0x8A3A1E, irisR: 0.86, pupilR: 0.4, rim: 0x2A1008, babyIris: 0x3A2014 })];
+    s0.mouth = [0, 2.244, 0.575];
+    Object.assign(s0.anim, { walk: 1.3, run: 12.0, runWings: 0, jumpFlap: 0, eatElev: [-50, -80, -90, -80], lookPeriod: 2.8, headBob: 0.3 });
+    s0.paint = (P, C) => {
+      cset(C, K.brown);
+      if (P.part === 'body') { cmix(C, K.dark, sstep(0.55, 0.8, noise(P.x * 30, P.y * 12, P.z * 30)) * 0.6); cmix(C, K.pale, sstep(0.4, 0.6, noise(P.x * 50, P.y * 20, P.z * 50)) * 0.3); }
+      if (P.part === 'neck') { cset(C, K.blue); cmix(C, K.dark, sstep(1.9, 1.6, P.y) * 0.7); }
+      if (P.part === 'head') { cset(C, K.dark); cmix(C, K.blue, sstep(0.0, -0.6, P.ny) * 0.6); }
+      if (P.part === 'leg') { cset(C, K.leg); C.ro = 0.6; }
+      if (P.part !== 'leg') C.ro = 0.9;
+    };
+    s0.babyPaint = (P, C) => {
+      if (P.part === 'leg') { cset(C, hex(0x9A8E80)); return; }
+      downPaint(C, P, hex(0xE0D2B4), 0.1);
+      cmix(C, hex(0x4A3A2A), sstep(0.55, 0.85, Math.sin(Math.atan2(P.x, P.y - 1.2) * 14) * 0.5 + 0.5) * sstep(-0.2, 0.5, P.ny) * 0.8);
+      C.ro = 0.95;
+    };
+    return scaleBird(s0, k);
+  };
+  // ===== round 20: farm, field and big birds (end) =====
 
   // opts.sex ('m' or 'f', round 12): a boy or a girl, with that one's own sculpt and horns where SEX_LOOK says so
   function build(id, opts) {

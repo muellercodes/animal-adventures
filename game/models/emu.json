@@ -1,0 +1,159 @@
+{
+ "v": 2,
+ "id": "emu",
+ "data": "emu.bin",
+ "enc": "deflate",
+ "raw": 88209,
+ "maps": {
+  "color": "emu-color.webp",
+  "normal": "emu-normal.webp",
+  "babyColor": "emu-babycolor.webp",
+  "fur": "emu-fur.webp",
+  "babyNormal": "emu-babynrm.webp"
+ },
+ "nv": 2579,
+ "ntri": 3096,
+ "nbv": 2579,
+ "nbt": 3096,
+ "bbox": [
+  -0.239308,
+  -0.00407,
+  -0.548522,
+  0.239308,
+  1.719589,
+  0.435125
+ ],
+ "bones": [
+  "hips",
+  "tail",
+  "neck",
+  "neck2",
+  "neck3",
+  "head",
+  "thighL",
+  "thighR",
+  "shinL",
+  "shinR",
+  "hmetaL",
+  "hmetaR",
+  "hpawL",
+  "hpawR",
+  "wingL",
+  "wingR",
+  "wforeL",
+  "wforeR",
+  "whandL",
+  "whandR",
+  "f0L",
+  "f0R",
+  "f1L",
+  "f1R",
+  "f2L",
+  "f2R",
+  "f3L",
+  "f3R",
+  "f4L",
+  "f4R",
+  "f5L",
+  "f5R",
+  "f6L",
+  "f6R",
+  "f7L",
+  "f7R",
+  "f8L",
+  "f8R",
+  "f9L",
+  "f9R",
+  "f10L",
+  "f10R",
+  "f11L",
+  "f11R",
+  "f12L",
+  "f12R",
+  "f13L",
+  "f13R",
+  "f14L",
+  "f14R",
+  "f15L",
+  "f15R",
+  "ctag"
+ ],
+ "eye": {
+  "p": [
+   0.02753,
+   1.69978,
+   0.36038
+  ],
+  "r": 0.01517,
+  "dir": [
+   0.8556,
+   0.1208,
+   0.5033
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 9058846,
+  "irisR": 0.86,
+  "pupilR": 0.4,
+  "rim": 2756616,
+  "lidCol": 3812388,
+  "babyLidCol": 6967352,
+  "lashes": true,
+  "babyIris": 3809300
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.3
+  ],
+  "babyAt": 0.4,
+  "hug": true,
+  "babyK": 1.6,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  1.6606,
+  0.4336
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.1,
+  0.1
+ ],
+ "flat": 6180928,
+ "fur": {
+  "len": 0.0592,
+  "n": 6,
+  "lean": 0.22,
+  "tile": 0.00444,
+  "babyLen": 1.0,
+  "babyLean": 0.22,
+  "shade": 0.86,
+  "babyOnly": true,
+  "uvm": 1.2514
+ },
+ "bdelta": 0.148657,
+ "belly": [
+  0.0,
+  0.555,
+  0
+ ],
+ "srgb": [
+  "babyColor"
+ ]
+}

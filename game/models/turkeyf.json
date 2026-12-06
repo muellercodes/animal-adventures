@@ -1,0 +1,71 @@
+{
+ "v": 2,
+ "id": "turkeyf",
+ "base": "turkey",
+ "maps": {
+  "color": "turkeyf-color.webp",
+  "feather": "turkeyf-feather.webp",
+  "featherNormal": "turkeyf-feathernrm.webp"
+ },
+ "srgb": [
+  "feather"
+ ],
+ "eye": {
+  "p": [
+   0.02484,
+   0.94185,
+   0.31395
+  ],
+  "r": 0.00782,
+  "dir": [
+   0.9419,
+   0.1002,
+   0.3206
+  ],
+  "lid": [
+   0.8,
+   -0.8,
+   0.12
+  ],
+  "iris": 3811866,
+  "irisR": 0.88,
+  "pupilR": 0.5,
+  "rim": 1708556,
+  "babyIris": 1971214,
+  "lidCol": 8029332,
+  "babyLidCol": 10123864
+ },
+ "collar": {
+  "at": [
+   "neck",
+   "neck2",
+   0.3
+  ],
+  "babyAt": 0.75,
+  "hug": true,
+  "babyK": 1.8,
+  "lift": 0.35
+ },
+ "mouth": [
+  0.0,
+  0.9211,
+  0.3737
+ ],
+ "tint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "babyTint": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "rim": [
+  0.1,
+  0.09,
+  0.08
+ ],
+ "flat": 6178352,
+ "look": "hen"
+}
