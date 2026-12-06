@@ -63,7 +63,7 @@ def paint(P, N, c):
     Z = C._zones(Pm, Nm, R)
     nk = np.clip(R['neck'] + R['head'] + R['lids'], 0, 1)
     # black above, white below; the white breast reaches up the front of the neck's base
-    up = sstep(-0.35, 0.05, Nm[:, 1] + 0.25 * sstep(0.08, 0.14, z) * sstep(0.27, 0.24, y))
+    up = sstep(-0.62, -0.38, Nm[:, 1] - 0.3 * sstep(0.1, 0.16, z) * sstep(0.25, 0.22, y))
     col = mix(np.tile(K['white'], (len(P), 1)), K['black'], up)
     col = mix(col, K['belly'], Z['belly'] * (1 - up))
     # the checkerboard: two white spots near the tip of each feather on the back, the scapulars and the flanks

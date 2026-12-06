@@ -14396,11 +14396,11 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       f.list = f.list.filter((b) => b.cell[0] !== fc6[0]).concat([-2, -1, 0, 1, 2].map((i) => ({ bone: 'tail', base: [i * 0.008, 0.253 - Math.abs(i) * 0.002, -0.212], yaw: (90 + i * 11) * DEG, pitch: 7 * DEG, len: 0.05, wid: 0.04, curl: 0.04, cell: fc5 })));
       if (drake) f.list.push(
         // the sails: two broad orange tertials standing up on the back, their faces turned out
-        { bone: 'hips', mirror: true, base: [0.03, 0.27, -0.07], yaw: 84 * DEG, pitch: 80 * DEG, roll: 90 * DEG, len: 0.07, wid: 0.056, curl: -0.06, camber: 0.004, cell: fc6 },
+        { bone: 'hips', mirror: true, base: [0.03, 0.274, -0.07], yaw: 84 * DEG, pitch: 80 * DEG, roll: 90 * DEG, len: 0.082, wid: 0.066, curl: -0.06, camber: 0.004, cell: fc6 },
         // the whiskers: a fan of long narrow orange feathers down the cheek and the side of the neck
-        ...[0, 1, 2, 3].map((i) => ({ bone: 'head', mirror: true, base: [0.027 + i * 0.0008, 0.375 - i * 0.004, 0.163 - i * 0.003], yaw: (92 + i * 2) * DEG, pitch: (-24 - i * 14) * DEG, roll: 84 * DEG, len: 0.042 - i * 0.003, wid: 0.013, curl: 0.05, cell: fc6 })),
+        ...[0, 1, 2, 3, 4].map((i) => ({ bone: 'head', mirror: true, base: [0.026 + i * 0.0012, 0.375 - i * 0.005, 0.166 - i * 0.004], yaw: (66 - i * 3) * DEG, pitch: (-16 - i * 11) * DEG, roll: 80 * DEG, len: 0.046 - i * 0.003, wid: 0.015, curl: 0.06, cell: fc6 })),
         // the long crest over the nape
-        ...[0, 1].map((i) => ({ bone: 'head', base: [0, 0.409 - i * 0.006, 0.152 - i * 0.008], yaw: 90 * DEG, pitch: (-14 - i * 16) * DEG, roll: 90 * DEG, len: 0.042, wid: 0.026, curl: 0.06, cell: fc6 })));
+        ...[0, 1].map((i) => ({ bone: 'head', base: [0, 0.42 - i * 0.007, 0.146 - i * 0.008], yaw: 90 * DEG, pitch: (-14 - i * 16) * DEG, roll: 90 * DEG, len: 0.045, wid: 0.03, curl: 0.06, cell: fc6 })));
       return f;
     };
     const s = scaleBird(d, k);
@@ -14441,7 +14441,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       ...s.accent.filter((a) => a.bone !== 'head').map((a) => Object.assign(a, { col: 0x222326, babyCol: 0x3A3A3C }))];
     flapRate(s, 5.2);
     Object.assign(s.anim, {
-      walk: 0.35, run: 0.9, waddle: 0.16, yawSway: 0.1, floatDepth: 0.06, swimDrop: 0.1, dabble: false,
+      walk: 0.35, run: 0.9, waddle: 0.16, yawSway: 0.1, floatDepth: 0.1, swimDrop: 0.1, dabble: false,
       flyElev: [0, -6, -14], swimEatPitch: 0.25,
       // round 20: under the water it lies level and long, the wings tucked in, the feet kicking behind
       dive: { pitch: 0.12, elev: [12, 4, -4], legs: [-0.05, -0.95, 0.4, 0.3], rate: 0.2, amp: 0.04, fold: 1.0 },
@@ -14490,7 +14490,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       walk: 0.55, run: 1.8, eatSweep: null, peck: 0.3, peckRate: 1.1, standPitch: -0.12,
       eatElev: [-35, -70, -80, -85, -70], drinkElev: [-35, -70, -80, -85, -70],
       // round 20: the neck folded back in an S in flight, the head drawn in over the shoulders
-      flyElev: [70, -55, -75, 35, 5], flyLegs: [-0.1, -0.98, 0.3], fl: { bias: 2, bob: 0.03, sweep: 6 },
+      flyElev: [55, 130, -30, 10, -5], flyLegs: [-0.1, -0.98, 0.3], fl: { bias: 2, bob: 0.03, sweep: 6 },
     });
     return s;
   };
@@ -14527,7 +14527,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     Object.assign(s.anim, {
       walk: 0.7, run: 1.8, waddle: 0.1, dabble: false, fstyle: 'soar', soar: { climb: 0.5, every: 3.0, beats: 5 },
       // round 20: in flight the head is drawn back onto the shoulders, the bill resting on the breast
-      flyElev: [40, -20, -60, -30], fl: { bias: 2, bob: 0.025, sweep: 6, splay: 10 },
+      flyElev: [60, 125, 0, -12], fl: { bias: 2, bob: 0.025, sweep: 6, splay: 10 },
     });
     return s;
   };

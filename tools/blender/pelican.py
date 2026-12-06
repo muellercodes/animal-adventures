@@ -43,6 +43,9 @@ C.LOWER = [
     (0.42, -0.0092, -0.0112, -0.0145, 0.0078, 2.0, 2.0),
 ]
 C.TOMIUM = [(0.075, -0.0098), (0.2, -0.0083), (0.38, -0.0078), (0.425, -0.0093)]
+# (a first pass read thin at the game camera: the bill wider and the pouch deeper)
+C.UPPER = [(r[0], r[1], r[2], r[3], r[4] * 1.3) + tuple(r[5:]) for r in C.UPPER]
+C.LOWER = [(r[0], r[1], r[2], r[3] * (1.0 + 0.4 * float(np.exp(-((r[0] - 0.17) / 0.09) ** 2))), r[4] * 1.3) + tuple(r[5:]) for r in C.LOWER]
 C.NOSTRIL_H = V(0.0095, 0.0025, 0.1)
 C.EYE_H = (0.0185, 0.0062, 0.054)
 C.EYE_C = C.hw(*C.EYE_H)
@@ -106,7 +109,7 @@ def paint(P, N, c):
     col *= (0.95 + 0.1 * fid)[:, None]
     # the neck: dark chestnut behind, a white stripe down each side and in front up high, browner low in front
     nk = np.clip(R['neck'], 0, 1)
-    back = sstep(-0.05, -0.45, Nm[:, 2])
+    back = sstep(0.2, -0.15, Nm[:, 2] + 0.15 * np.abs(Nm[:, 0]))
     ncol = mix(np.tile(K['white'], (len(P), 1)), K['chest'], back)
     ncol = mix(ncol, K['belly'], sstep(0.62, 0.5, y) * (1 - back) * 0.8)
     col = mix(col, ncol, nk * sstep(0.42, 0.5, y))
