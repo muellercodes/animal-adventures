@@ -37,6 +37,9 @@ Object.assign(FEAR, { kingcobra: 1.2, rattlesnake: 1.2, anaconda: 3, pallascat: 
 // round 17: a triceratops and a stegosaurus stand their ground (horns, spikes), velociraptors dash off, pterodactyls
 // take off
 Object.assign(FEAR, { triceratops: 0, stegosaurus: 0, velociraptor: 5, pterodactyl: 5 });
+// round 20: small and pet birds stand upright; the small ones flit off, a woodpecker hitches round the trunk or flies
+Object.assign(UPRIGHT, { sparrow: 1, goldfinch: 1, bluebird: 1, woodpecker: 1, budgie: 1, cockatoo: 1 });
+Object.assign(FEAR, { sparrow: 3, goldfinch: 3, bluebird: 3.5, woodpecker: 4, budgie: 3, cockatoo: 3.5 });
 // extra bump circles along a long body: [how far ahead of the body's middle, as a part of its length; radius, as a part
 // of its radius]. A brachiosaurus's middle is at its shoulders: the trunk runs back from there to its hips and tail
 // (its neck is high up, so fences pass under it)
@@ -1204,6 +1207,16 @@ const Wild = {
               b.state = b.target ? 'wander' : 'idle'; b.timer = 2; b.pace = 1; b.stuck = 0; b.flutter = true;
               b.flyH = bat ? (b.pen ? 1.2 : 3 + Math.random() * 4) : so ? (b.pen ? 4 + Math.random() * 3 : 8 + Math.random() * 10) : 0.5 + Math.random() * 1.2;
             }
+            // round 20: a woodpecker (sp.trunk) now and then goes to a tree near it, hitches part way up the trunk and
+            // clings there a while, drumming (the tree state with clingY: where it stops instead of going on to a perch)
+            else if (sp.trunk && !b.pen && b.mode !== 'fly' && r < 0.4) {
+              const t = G.world.treeNear(b.pos.x, b.pos.z, 12);
+              if (t && t.top - t.base > 1.5) {
+                b.state = 'tree'; b.target = t; b.timer = 10; b.perchT = 8 + Math.random() * 12;
+                b.clingY = t.base + (t.top - t.base) * (0.25 + 0.45 * Math.random());
+                if (b.mode === 'sleep') b.mode = 'ground';
+              } else b.timer = 2;
+            }
             // round 17: a roaming flier (sp.roam: only the Chinese dragon) now and then flies off on a long flight across
             // its home ground (between the Sky Lands' islands, up and down the Jungle river), as the flyaway state does
             else if (sp.roam && canFlyNow(b) && !b.pen && !b.hasKids && r < 0.3) {
@@ -1307,8 +1320,10 @@ const Wild = {
           const t = b.target;
           if (b.mode === 'climb' || b.mode === 'perch') {
             if (b.mode === 'perch') { b.perchT -= dt; c.climbV = b.perchT <= 0 ? -1 : 0; }
+            // (round 20: a woodpecker stops at clingY and clings there, then hitches back down)
+            else if (b.clingY != null) { if (b.perchT > 0 && b.pos.y < b.clingY) c.climbV = 0.7; else { b.perchT -= dt; c.climbV = b.perchT > 0 ? 0 : -0.7; } }
             else c.climbV = b.perchT > 0 ? 1 : -1;
-          } else if (b.tree === null && b.perchT <= 0) { b.state = 'idle'; b.timer = 1 + Math.random() * 2; }
+          } else if (b.tree === null && b.perchT <= 0) { b.state = 'idle'; b.timer = 1 + Math.random() * 2; b.clingY = null; }
           else {
             const dx = t.x - b.pos.x, dz = t.z - b.pos.z, d = Math.hypot(dx, dz) - t.r;
             c.dx = dx; c.dz = dz; c.want = m.run * 0.85;
@@ -1646,6 +1661,7 @@ const CAGED = { lizard: 'terrarium', snake: 'terrarium', frog: 'terrarium', turt
   chickadee: 'birdCage', cockatiel: 'birdCage' };   // round 7
 for (const sp of ['cardinal', 'bluejay', 'hummingbird', 'toucan']) CAGED[sp] = 'birdCage';   // round 16: the small birds and the toucan
 CAGED.robin = 'birdCage';   // round 17
+for (const sp of ['sparrow', 'goldfinch', 'bluebird', 'budgie', 'cockatoo']) CAGED[sp] = 'birdCage';   // round 20 (a woodpecker lives outdoors)
 CAGED.butterfly = 'terrarium';   // round 10: a caterpillar (and then its butterfly) lives in a glass tank
 for (const sp of ['gecko', 'beardeddragon', 'iguana', 'chameleon']) CAGED[sp] = 'terrarium';   // round 11: the small lizards
 CAGED.kingcobra = CAGED.rattlesnake = 'terrarium';   // round 17 (an anaconda is too big: it lives in a pen in the yard)

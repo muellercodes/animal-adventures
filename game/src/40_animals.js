@@ -10008,6 +10008,13 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const SO = P.soar || null, GR = P.grab || null;
     // a crest (cockatiel): raised higher when happy and in flight, laid back flat asleep
     const crest = P.crest ? B[P.crest] : null;
+    // round 20 (the cockatoo; no other bird has it): crestFan [[bone, turn (rad)], ...], a crest on several bones that
+    // opens like a fan as it rises (happy, calling, coming in to land) and otherwise lies flat on the head
+    const CF = P.crestFan ? P.crestFan.map(([n, a]) => [B[n], a]) : null;
+    // round 20 (the woodpecker; no other bird has it): trunk, its pose clinging to a tree trunk (SPEC.woodpecker)
+    const TK = P.trunk || null, tkV = TK ? new THREE.Vector3() : null;
+    if (TK) Object.assign(S, { cling: 0, hopK: 0, drum: 0, hph: 0 });
+    if (CF) S.cfan = 0;
     // round 16: hover (the hummingbird; no other bird has it): flying slowly, still or backwards, the body tips up, the
     // head stays level and the wings beat too fast to see: each frame they are drawn somewhere in the stroke, under a
     // soft see-through blur over the whole stroke (blurL/blurR, on the hips at the shoulders)
@@ -10074,7 +10081,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     const RB = !!W && !CR;
     const SPc = RB && typeof SPECIES !== 'undefined' ? SPECIES[A.id] : null;
     const HOPS = !!(SPc && SPc.hop), FS = !RB ? null : HV ? 'hover' : P.fstyle || (SO ? 'soar' : 'flap');
-    const FL = Object.assign({ D: 0.56, bob: 0.035, sweep: 9, bias: 0, splay: 0, bound: [3, 0.2] },
+    const FL = Object.assign({ D: 0.56, bob: 0.035, sweep: 9, bias: 0, splay: 0, bound: [3, 0.2], dip: 0.3 },   // (round 20: dip, the bound's dip in body heights)
       FS === 'owl' ? { D: 0.5, bob: 0.07, sweep: 6, splay: 8 } : FS === 'soar' ? { D: 0.58, bob: 0.025, splay: 12 } : FS === 'bound' ? { bob: 0.05 } : null, P.fl);
     const BH = A.spec.size.height;
     // the hand's flight feathers (the primaries, on whandL), spread apart in a glide: outer ones forward, inner ones back
@@ -10097,7 +10104,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     // any chick; no other animal has one)
     const GS = P.grownStance || null, nN = neck.length;
     let sp0 = P.standPitch || 0, gk = 0;
-    let eatG = 0, eatW = 0, eatPG = null, eatPW = null, flyN = null, swimN = null, standN = null;
+    let eatG = 0, eatW = 0, eatPG = null, eatPW = null, flyN = null, swimN = null, standN = null, clN = null;
     const refresh = () => {
       if (GS) { gk = sstep(0.6, 1.0, R.age); sp0 = (P.standPitch || 0) + (GS.pitch || 0) * gk; }
       if (GF) {
@@ -10125,6 +10132,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       if (HV) hovN = poseFromElev(HV.elev || P.standElev, HV.pitch);   // (round 16: the hover's level head)
       if (GS && GS.elev) { const g = poseFromElev(GS.elev, sp0); standN = standN.map((v, i) => lerp(v, g[i], gk)); }
       if (DV) { diveN = poseFromElev(DV.elev, sp0 + DV.pitch); surfN = DV.surf ? poseFromElev(DV.surf, sp0 + DV.pitch) : diveN; }   // round 16
+      if (TK) clN = poseFromElev(TK.elev, TK.pitch);   // (round 20: the woodpecker's neck along the trunk)
     };
     refresh();
     R.hooks.push(refresh);
@@ -10187,9 +10195,20 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       const t = st.t || 0;
       let mode = st.mode || 'ground';
       if (mode === 'fly' && (!W || !P.canFly)) mode = 'air';
+      // round 20: a woodpecker on a trunk (TK) is stood on end by its climb mode; under it the bird keeps its standing
+      // pose with the speed taken out (it hitches up the bark in jumps instead of walking)
+      const clingIn = TK && mode === 'climb' ? 1 : 0, climbV = clingIn ? st.speed || 0 : 0;
       if (mode === 'climb') mode = 'ground';
-      const sleeping = mode === 'sleep', spdIn = sleeping ? 0 : Math.max(0, st.speed || 0);
+      const sleeping = mode === 'sleep', spdIn = sleeping || clingIn ? 0 : Math.max(0, st.speed || 0);
       moodUpdate(R, S, st, dt);
+      if (TK) {
+        spring(S, 'cling', clingIn, 6, dt);
+        // drumming: still on the trunk, now and then a burst of fast blows with the bill (S.drum, the eat pose's reach)
+        S.drT = (S.drT == null ? TK.drum[2] * R.rnd : S.drT) - dt;
+        if (!clingIn || Math.abs(climbV) > 0.02 || st.eat) S.drT = Math.max(S.drT, 1.2);
+        if (S.drT < -1.3) S.drT = TK.drum[2] * (0.6 + 0.8 * hash3(Math.floor(S.it || 0), 3, (R.rnd * 997) | 0));
+        S.drum = clingIn && S.drT < 0 ? 1 : 0;
+      }
       S.spd = damp(S.spd, spdIn, 5, dt);
       const spd = S.spd, it = S.it, sl = S.sleep, sick = S.sick, hap = S.happy * (1 - S.sleep);
       spring(S, 'fly', mode === 'fly' ? 1 : 0, 5, dt);
@@ -10199,7 +10218,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       if (DV) spring(S, 'dive', mode === 'dive' ? 1 : 0, 4, dt);   // round 16
       if (SL) spring(S, 'slide', st.slide && mode === 'ground' ? 1 : 0, 5, dt);
       S.rw = damp(S.rw, sstep(P.walk, P.run, spd), 3, dt);
-      spring(S, 'eat', eatEnvelope(st.eat || 0), 8, dt);
+      spring(S, 'eat', TK ? Math.max(eatEnvelope(st.eat || 0), S.drum) : eatEnvelope(st.eat || 0), 8, dt);   // (round 20: drumming)
       S.lean = damp(S.lean, clamp((st.turn || 0) * Math.max(spd, 0.5), -4, 4), 4, dt);
       const vy = st.vy || 0;
       // round 19 (the birds): takeoff (tko, strong for half a second, gone after 1.3 s), the landing flare (S.lnd: coming
@@ -10280,7 +10299,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         if (S.bndK > 0.001) {
           S.bt += dt; if (S.bt >= Tc) S.bt -= Tc;
           btuck = S.bndK * sstep(Tf - 0.01, Tf + 0.04, S.bt) * (1 - sstep(Tc - 0.04, Tc, S.bt));
-          dip = S.bndK * Math.cos(TAU * (S.bt - Tf - 0.3 * FL.bound[1]) / Tc) * BH * 0.3;
+          dip = S.bndK * Math.cos(TAU * (S.bt - Tf - 0.3 * FL.bound[1]) / Tc) * BH * FL.dip;
           flapAmt *= 1 - btuck;
         }
       }
@@ -10320,7 +10339,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
       // too), 10 a look with one eye (the head cocked to one side and held). Each has its own length (ACT_D).
       let iaK = 0, iaA = 0, iaU = 0;
       if (RB) {
-        const can = still > 0.85 && S.eat < 0.05 && sl < 0.05 && stl <= 0 && (ground > 0.9 || swim > 0.9) && idle > 1.2 && sick < 0.5 && !(OL && S.rest > 0.05);
+        const can = still > 0.85 && S.eat < 0.05 && sl < 0.05 && stl <= 0 && (ground > 0.9 || swim > 0.9) && idle > 1.2 && sick < 0.5 && !(OL && S.rest > 0.05) && !(TK && S.cling > 0.05);
         if (S.act) { S.actT += dt; if (S.actT >= S.actD || !can) S.act = 0; }
         else if (can) {
           S.actN -= dt;
@@ -10387,6 +10406,22 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         pitch += (0.12 * ia(1) + 0.18 * ia(2) + 0.12 * ia(4) + 0.08 * ia(5) + 0.22 * ia(7)) * (1 - swim) + 1.75 * dab - 0.9 * rise;
         roll += (0.06 * ia(1) - 0.1 * ia(4)) * S.actS + shk * 0.16 * Math.sin(TAU * 9 * iaU) * (1 - sstep(0.5, 0.95, iaU) * 0.5);
         drop += -rise * BH * 0.2 + dab * BH * 0.05 + ia(5) * legH * 0.08 * (1 - swim);
+      }
+      if (TK && S.cling > 0.001) {
+        // round 20: on the trunk the body lies close along the bark (TK.pitch, leaning out a little at the head), tipping
+        // in to drum; it hitches up (or down) in quick jumps: the whole bird (the rig's root, which the game puts on
+        // the bark each frame) waits, then jumps a step and a little away from the bark and back
+        pitch = lerp(pitch, TK.pitch + S.eat * 0.25, S.cling);
+        drop = lerp(drop, legH * TK.low, S.cling);   // (close in to the bark on bent legs)
+        if (clingIn) {
+          const L = A.spec.size.length * TK.hop;
+          S.hph = fract((S.hph || 0) + Math.abs(climbV) * dt / L);
+          const jk = Math.abs(climbV) > 0.01 ? 1 : 0, j = sstep(0.0, 0.3, S.hph);
+          spring(S, 'hopK', jk, 8, dt);
+          if (jk) S.hsg = Math.sign(climbV);
+          tkV.set(0, Math.sin(PI * j) * L * 0.25, (j - S.hph) * L * (S.hsg || 1)).multiplyScalar(S.hopK).applyQuaternion(R.root.quaternion).multiplyScalar(R.root.scale.x);
+          R.root.position.add(tkV);
+        }
       }
       hips.position.set(hip0.x, hip0.y + bob + br + flyBob - drop, hip0.z);
       hips.rotation.set(pitch, yaw, roll);
@@ -10590,7 +10625,8 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         S.look = damp(S.look, lookTarget(it, R.rnd, P.lookPeriod || 3.1, P.lookAmp || 0.8) * lookOn * (1 - 0.6 * sick), P.lookRate || 3, dt);
         S.lookP = damp(S.lookP, lookTarget(it + 11, R.rnd, 4.3, 0.2) * lookOn, 2, dt);
       }
-      const peck = P.peck ? P.peck * Math.max(0, Math.sin(t * P.peckRate * TAU)) * sstep(0.7, 0.95, S.eat) : 0;
+      let peck = P.peck ? P.peck * Math.max(0, Math.sin(t * P.peckRate * TAU)) * sstep(0.7, 0.95, S.eat) : 0;
+      if (TK && S.drum) peck = TK.drum[1] * Math.max(0, Math.sin(t * TK.drum[0] * TAU)) * sstep(0.5, 0.9, S.eat);   // (round 20: drumming)
       const eatA = lerp(eatG, eatW, swim);
       let sum = 0;
       const gaitPitch = gaitOn * S.rw * (P.runPitch || 0.08);
@@ -10606,6 +10642,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         // round 16: level under the water (or floating flat, or on its belly in a slide): the neck reaches forward
         if (DV) px += (diveN[i] - standN[i] * (1 - fly) * (1 - swim) * (1 - S.eat) - lerp(eg, ew, swim) * eatN * 0.7) * S.dive + (DV.flat ? surfN[i] * swim : 0) + (SL ? (diveN[i] - standN[i] * (1 - S.eat)) * sld : 0);
         if (GR) px += grab * GR.neck[i];
+        if (TK && S.cling > 0.001) px += (clN[i] - standN[i]) * (1 - S.eat) * S.cling;   // (round 20: clinging to a trunk)
         if (!last) sum += dyn;
         else px -= (sum + gaitPitch) * (1 - S.eat) * (1 - fly);
         px += sick * 0.3 * d + sn * (last ? 0.7 : 0.3) + (last ? Math.sin(it * 9) * 0.06 * hap : 0);
@@ -10660,6 +10697,12 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         }
       }
       if (crest) crest.rotation.x = (P.crestHappy || 0.3) * hap + (P.crestFly || 0) * fly - (P.crestSleep || 0.9) * sl - sick * 0.4 + sn * 0.3;
+      if (CF) {
+        // round 20: the cockatoo's crest rises in a fan when it is happy or excited, when it calls, and coming in to land
+        spring(S, 'cfan', Math.max(hap, (st.call != null && st.call < 2.2) ? 1 : 0, lnd, sn * 0.5) * (1 - sl) * (1 - sick * 0.7), 5, dt);
+        for (const [b, a] of CF) if (b) b.rotation.x = a * S.cfan;
+      }
+      if (TK && tail) tail.rotation.x -= S.cling * TK.tail;   // (round 20: the woodpecker's stiff tail propped on the bark)
       const eo = eyeOpen(S, it, R.rnd);
       setEyes(R, eo);
     };
@@ -14321,6 +14364,253 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
     };
   };
   // ===== round 17: prehistoric animals (end) =====
+
+  // ===== round 20: small and pet birds (a house sparrow, an American goldfinch, an eastern bluebird, a pileated
+  // woodpecker, a budgerigar and a sulphur-crested cockatoo) =====
+  // All made from existing birds, as in rounds 16 and 17: the sparrow, the goldfinch and the woodpecker are the
+  // chickadee's bird body at a new size (songBird), the bluebird the robin's (songBird with the robin's numbers), the
+  // budgie and the cockatoo the cockatiel's (scaleBird). Their sculpts (tools/blender/<id>.py) are made on the same base
+  // files with the same numbers (tools/blender/refit.py). A girl with her own colors is a coat on the boy's sculpt
+  // (game/models/<id>f.json, SEX_LOOK model).
+  ids.push('sparrow', 'goldfinch', 'bluebird', 'woodpecker', 'budgie', 'cockatoo');
+
+  // ===== SPARROW (house sparrow) =====
+  // About 16 cm: the chickadee's body at 1.2 with a thick cone-shaped seed-eater's bill. The boy: a gray crown, chestnut
+  // from behind the eye down the side of the nape, pale gray cheeks, a black bib, a streaked brown and black back, a white
+  // wing bar, a black bill. The girl (her own colors on the same sculpt): plain buff-brown with a pale buff stripe over
+  // the eye and a streaked back, a horn-colored bill. It hops, and flies in quick bursts with dips.
+  SPEC.sparrow = () => {
+    const K = { brown: hex(0x7A5A3C), chestnut: hex(0x8E4A26), gray: hex(0x8A8A86), cheek: hex(0xC8C6BE), belly: hex(0xC4C0B6), black: hex(0x1A1612), white: hex(0xEEEAE0) };
+    return songBird({
+      k: 1.2, lenK: 1.02,
+      bill: [[0, 0.0713, 0.047, 0.0033, 0.0036, 0.0034], [0, 0.071, 0.0505, 0.0026, 0.0028, 0.0027], [0, 0.0704, 0.054, 0.0016, 0.0017, 0.0017], [0, 0.0698, 0.0568, 0.0006, 0.0006, 0.0006]],
+      billCol: 0x1E1A18, babyBillCol: 0x8A7A5A, legCol: 0xB09078, claw: 0x4A3A30, babyLeg: 0xB8A08C,
+      mouth: [0, 0.0699, 0.0568],
+      eye: { r: 0.0025 * 1.2, iris: 0x1E140C },
+      // (atlas cell 3, the white-tipped median coverts, only on the row that makes the wing bar)
+      wing: { s: 0.25, prim: 0.92, wid: 1.25, tip: 0.38, cells: { pcov: 7, mcov: 6 } },
+      tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.047 * k, 0.017 * k, 14, -6, 5, { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: -0.08, curl: 0.03, tip: md ? undefined : 0.85 }),
+      down: [0x6E6258, 0x8A7E72],
+      paint(q, C) {
+        cset(C, K.brown);
+        cmix(C, K.belly, sstep(0.1, -0.5, q.ny));
+        if (q.part === 'head') { cmix(C, K.cheek, sstep(0.2, 0.7, Math.abs(q.nx))); cmix(C, K.gray, sstep(0.076, 0.08, q.y)); }
+        if (q.part === 'head' || q.part === 'body') cmix(C, K.black, sstep(0.069, 0.066, q.y) * sstep(0.034, 0.042, q.z) * sstep(0.008, 0.005, Math.abs(q.x)));
+        if (q.part === 'wcov') cset(C, K.chestnut);
+        if (q.part === 'leg') cset(C, hex(0xB09078));
+      },
+      featherPaint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 0 || kk === 1) vane(s, t, C, hex(0x4A3A2C), hex(0x8A6A48), hex(0x2A2018));
+        else if (kk === 2) { vane(s, t, C, hex(0x5A3E28), hex(0x8E4A26), hex(0x2A2018)); cmix(C, K.white, sstep(0.82, 0.9, t)); }
+        else vane(s, t, C, hex(0x6A4A30), hex(0x9A7A58), hex(0x2A2018));
+      },
+      anim: { walk: 0.4, run: 1.0 },
+    });
+  };
+
+  // ===== GOLDFINCH (American goldfinch) =====
+  // About 12 cm: the chickadee's body at 0.9 with a small pink-orange cone bill. The boy: bright lemon yellow, a black
+  // cap on the forehead, black wings with white bars, a white rump and undertail, a black notched tail. The girl (her own
+  // colors on the same sculpt): dull olive-yellow, brownish black wings with buff bars, no cap. It hops, and flies in
+  // deep bounds (fl.dip: the body dips farther with the wings tucked than other small birds').
+  SPEC.goldfinch = () => {
+    const K = { yellow: hex(0xF2D41C), yellowDk: hex(0xD8B814), black: hex(0x141210), white: hex(0xF0EEE6) };
+    return songBird({
+      k: 0.9, lenK: 0.98,
+      bill: [[0, 0.0713, 0.0472, 0.0029, 0.0031, 0.003], [0, 0.071, 0.0505, 0.0022, 0.0024, 0.0023], [0, 0.0704, 0.0538, 0.0013, 0.0014, 0.0014], [0, 0.0699, 0.0562, 0.0005, 0.0005, 0.0005]],
+      billCol: 0xE89A72, babyBillCol: 0x7A6A5A, legCol: 0xB8907A, claw: 0x4A3A30, babyLeg: 0xB8A08C,
+      mouth: [0, 0.07, 0.0562],
+      eye: { r: 0.0026 * 0.9, iris: 0x1A120C },
+      wing: { s: 0.25, prim: 0.98, wid: 1.2, tip: 0.36 },
+      tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.05 * k, 0.016 * k, 16, -3, 5, { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: -0.22, curl: 0.03, tip: md ? undefined : 0.85 }),
+      down: [0x7E7A62, 0x9A967C],
+      paint(q, C) {
+        cset(C, K.yellow);
+        cmix(C, K.yellowDk, sstep(0.3, 0.9, q.ny) * 0.3);
+        cmix(C, K.white, sstep(-0.022, -0.032, q.z));
+        if (q.part === 'head') cmix(C, K.black, sstep(0.0765, 0.08, q.y + 0.25 * (q.z - 0.045)) * sstep(0.04, 0.048, q.z));
+        if (q.part === 'wcov') cset(C, K.black);
+        if (q.part === 'leg') cset(C, hex(0xB8907A));
+      },
+      featherPaint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        vane(s, t, C, K.black, hex(0x2A2620), hex(0x0E0C0A));
+        if (kk === 1 || kk === 2) cmix(C, K.white, sstep(0.8, 0.9, t) * 0.9);
+      },
+      anim: { walk: 0.32, run: 0.85, fl: { bound: [3, 0.34], dip: 1.1 } },
+    });
+  };
+
+  // ===== BLUEBIRD (eastern bluebird) =====
+  // About 18 cm: the robin's body (a thrush, like the bluebird) at 1.33 of the chickadee's size, a rounder head and a short
+  // thin black bill. The boy: bright royal blue above, a rusty orange throat and breast, a white belly. The girl (her
+  // own colors on the same sculpt): gray-blue above with blue wings and tail, a paler orange breast, a white eye ring. The
+  // chick: gray with white speckles. It hops, perches upright and flies with steady beats.
+  SPEC.bluebird = () => {
+    const K = { blue: hex(0x2E5EC8), blueDk: hex(0x1E3E96), orange: hex(0xC0602C), white: hex(0xF0EEE8) };
+    return songBird({
+      k: 1.33, lenK: 1.04,
+      bill: [[0, 0.0712, 0.0465, 0.0024, 0.0026, 0.0025], [0, 0.0708, 0.0503, 0.0018, 0.0019, 0.0019], [0, 0.0702, 0.0538, 0.001, 0.001, 0.001], [0, 0.0697, 0.0563, 0.0004, 0.0004, 0.0004]],
+      billCol: 0x1A1A1E, babyBillCol: 0x4A4440, legCol: 0x2A2A2E, claw: 0x161618, babyLeg: 0x6A6660,
+      mouth: [0, 0.0698, 0.0563],
+      eye: { r: 0.0028 * 1.33, iris: 0x140E0A },
+      wing: { s: 0.25, prim: 1.0, wid: 1.2, tip: 0.36 },
+      tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.054 * k, 0.017 * k, 14, -4, 5, { dx: 0.008 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 20, taper: -0.06, curl: 0.03, tip: md ? undefined : 0.85 }),
+      down: [0x7A7C80, 0x9A9CA0],
+      paint(q, C) {
+        cset(C, K.blue);
+        cmix(C, K.orange, sstep(0.15, -0.45, q.ny) * sstep(-0.012, 0.004, q.z));
+        cmix(C, K.white, sstep(-0.6, -0.92, q.ny) * sstep(0.01, -0.006, q.z) + sstep(-0.024, -0.034, q.z) * sstep(0.1, -0.5, q.ny));
+        if (q.part === 'leg') cset(C, hex(0x2A2A2E));
+      },
+      featherPaint(u, t, C) {
+        const s = fract(u * FNC);
+        vane(s, t, C, K.blue, hex(0x4A7AE0), K.blueDk);
+        cmix(C, hex(0x1A1A22), sstep(0.8, 1.0, t) * 0.5);
+      },
+      anim: { walk: 0.4, run: 1.1, standPitch: -0.62, standElev: [66, -2], fstyle: 'flap', lookPeriod: 1.8, lookRate: 7 },
+    });
+  };
+
+  // ===== WOODPECKER (pileated woodpecker) =====
+  // About 45 cm, crow-sized: the chickadee's body at 3.3 with shorter legs (drop), a slim body, a long neck and head, a
+  // flaming red pointed crest and a long gray chisel bill, all sculpted. Black, a white stripe from the face down the side
+  // of the neck, a white chin, white under the wings in flight, stiff pointed tail feathers. The boy has a red moustache
+  // stripe and red down to the bill; the girl (her own colors on the same sculpt) a black moustache and a black forehead.
+  // It hops on the ground and flies in deep swoops. Its own move (SPECIES trunk, anim.trunk): it climbs tree trunks
+  // (SPECIES climb), clinging upright, propped on its stiff tail, hitching up in little jumps, and now and then drums on
+  // the trunk with its bill, its head hammering.
+  SPEC.woodpecker = () => {
+    const K = { black: hex(0x16141A), white: hex(0xF0EEE8), red: hex(0xD01A1E) };
+    return songBird({
+      k: 3.3, drop: 0.008, lenK: 1.08,
+      bill: [[0, 0.0728, 0.0495, 0.0031, 0.0033, 0.0031], [0, 0.0725, 0.055, 0.0024, 0.0026, 0.0024], [0, 0.0721, 0.0605, 0.0015, 0.0016, 0.0014], [0, 0.0717, 0.0655, 0.0006, 0.0007, 0.0005]],
+      billCol: 0x6A6A70, babyBillCol: 0x8A8A8E, legCol: 0x5A5A60, claw: 0x2A2A2E, babyLeg: 0x7A7A7E,
+      mouth: [0, 0.0718, 0.0655], gape: [0.0032, 0.0712, 0.051],
+      eye: { r: 0.0015 * 3.3, iris: 0xD8D0B0, pupilR: 0.42, babyIris: 0x2A2420 },
+      wing: { s: 0.25, prim: 0.9, wid: 1.4, tip: 0.48, flap: { amp: 74, rate: 7, upFold: 0.45, twist: 10, glide: 4 } },
+      // stiff black tail feathers ending in points (it props itself on them on a trunk)
+      tail: (md, P3, k) => tailFan('tail', P3([0, 0.051, -0.036]), md ? 12 : 8, 0.054 * k, 0.015 * k, 12, -6, 5, { dx: 0.007 * k, dy: 0.003 * k, dz: 0.002 * k, roll: 18, taper: 0.22, curl: 0.0, tip: 0.35 }),
+      down: [0x3A3840, 0x54525A],
+      paint(q, C) {
+        cset(C, K.black);
+        if (q.part === 'head') {
+          cmix(C, K.red, sstep(0.08, 0.084, q.y));
+          cmix(C, K.white, sstep(0.0035, 0.0015, Math.abs(q.y - 0.0735 + 0.15 * (q.z - 0.045))) * sstep(0.03, 0.04, q.z));
+        }
+        if (q.part === 'leg') cset(C, hex(0x5A5A60));
+      },
+      featherPaint(u, t, C) {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        vane(s, t, C, K.black, hex(0x2A2830), hex(0x0E0E10));
+        if (kk === 0 || kk === 1) cmix(C, K.white, sstep(0.3, 0.12, t) * 0.9);
+      },
+      anim: { walk: 0.5, run: 1.4, standPitch: -0.55, lookPeriod: 2.0, lookRate: 6, fl: { bound: [4, 0.32], dip: 0.8 },
+        // round 20 (the woodpecker; no other bird has it): trunk, its pose clinging to a tree trunk (60_actors climb mode
+        // stands the body on end, belly to the bark): pitch, the body leaning out from the bark at the head (rad); elev, the neck's
+        // segment elevations (deg, as standElev); low, how far the body comes in to the bark on bent legs (a share of the
+        // hip height); tail,
+        // the tail pressed to the bark (rad); hop, the hitch up the trunk (a share of the body length); drum: beats a
+        // second, how far the head swings (rad), seconds between bursts
+        trunk: { pitch: -0.2, elev: [24, -14], low: 0.55, tail: 0.55, hop: 0.12, drum: [15, 0.12, 4.5] } },
+    });
+  };
+
+  // ===== BUDGIE (budgerigar) =====
+  // About 18 cm with its long pointed tail: the cockatiel's body at 0.6 without the crest. Wild colors: a green body, a
+  // yellow face and forehead, fine black barring on the back of the head and down the back, small violet-blue cheek
+  // patches and three black throat spots each side, a blue tail. A boy has a blue cere over the bill, a girl a tan one
+  // (her own colors on the same sculpt). The chick: gray-white fluff. It hops, and flies fast with steady beats.
+  SPEC.budgie = () => {
+    const c = SPEC.cockatiel(), K = { green: hex(0x5AB43A), greenDk: hex(0x3E8A2A), yellow: hex(0xF2E04A), black: hex(0x141410), blue: hex(0x2E5AB8) };
+    const f0 = c.feathers;
+    c.feathers = (rest, md) => {
+      const f = f0(rest, md);
+      f.list = f.list.filter((b) => b.bone !== 'crest');
+      f.paint = (u, t, C) => {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 4 || kk === 5) vane(s, t, C, K.blue, hex(0x4A7ACC), hex(0x1A2A5A));
+        else { vane(s, t, C, K.green, K.yellow, K.black); cmix(C, K.black, sstep(0.3, 0.7, t) * 0.5); }
+      };
+      f.babyPaint = downFeather(hex(0xD8D8D4), hex(0xECECE8), null);
+      return f;
+    };
+    for (const key of ['crest', 'crestHappy', 'crestSleep', 'crestFly']) delete c.anim[key];
+    delete c.baby.ear; delete c.baby.roles;
+    Object.assign(c.anim, { walk: 0.32, run: 0.85, lookPeriod: 1.8, lookRate: 6 });
+    c.paint = (P, C) => {
+      cset(C, K.green);
+      if (P.part === 'head') cmix(C, K.yellow, sstep(0.36, 0.385, P.y / 0.42));
+      if (P.part === 'leg') cset(C, hex(0xB8A0B8));
+      C.ro = 0.8;
+    };
+    c.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0xD8C4C0) : hex(0xDADAD6)); C.ro = 0.95; };
+    c.eyes = [Object.assign(c.eyes[0], { iris: 0x1A1410, irisR: 0.95, pupilR: 0.7 })];
+    return scaleBird(c, 0.6);
+  };
+
+  // ===== COCKATOO (sulphur-crested cockatoo) =====
+  // About 50 cm: the cockatiel's body at 1.6 with a heavy dark gray hooked bill (sculpted), a short broad tail and a long
+  // yellow crest that lies flat on the head and rises in a fan when it is happy, excited or calling (anim.crestFan: the
+  // crest's feathers on three bones, the front ones rising farthest, so it opens like a fan). White all over, yellow
+  // under the wings and the tail, a bare pale blue ring round the dark eye (reddish brown in a girl: her own json on
+  // the boy's sculpt), gray feet. The chick: white fluff over pink skin. It walks, flies with steady beats and glides.
+  SPEC.cockatoo = () => {
+    const c = SPEC.cockatiel(), K = { white: hex(0xF4F2EC), shade: hex(0xD8D6CE), yellow: hex(0xF4D428), yellowLt: hex(0xF6E88A) };
+    // the crest: long narrow feathers lying back along the crown from the forehead, on three bones (front, middle,
+    // back); at rest flat, raised each bone turns up by its share of anim.crestFan (cockatiel units, before scaleBird)
+    const crest = [];
+    for (const [bone, n, u0, u1] of [['crest', 5, 0.0, 0.3], ['crest2', 5, 0.3, 0.65], ['crest3', 4, 0.65, 1.0]]) {
+      for (let i = 0; i < n; i++) {
+        const u = lerp(u0, u1, n > 1 ? i / (n - 1) : 0), sd = i % 2 ? 1 : -1;
+        crest.push({ bone, base: [sd * 0.0012, lerp(0.1778, 0.1781, u), lerp(0.0545, 0.036, u)], yaw: (90 + sd * lerp(3, 10, u)) * DEG, pitch: lerp(16, 8, u) * DEG,
+          roll: sd * 78 * DEG, len: lerp(0.052, 0.034, u), wid: lerp(0.0075, 0.0062, u), curl: -0.18, tip: 0.25, cell: fcell(6) });
+      }
+    }
+    c.bones = c.bones.concat([['crest2', 'head', 0, 0.418 * 0.42, 0.098 * 0.42], ['crest3', 'head', 0, 0.416 * 0.42, 0.086 * 0.42]]);
+    // broad, rounded wings (the cockatiel's are long and pointed): the same bones, shorter and wider flight feathers,
+    // slower beats
+    const k0 = 0.42, S0 = (a) => a.map((v) => v * k0);
+    const wing2 = (atlas) => stdWing({
+      s: 0.98 * k0, sh: S0([0.058, 0.245, 0.05]), prim: 1.08, wid: 1.32, tip: 0.42, atlas,
+      folded: { roll: atlas ? -58 : -52, yaw: 3, pitch: -10 }, foldedPos: S0(atlas ? [0.018, 0.0, -0.016] : [0.014, 0.0, -0.016]),
+      featherFold: { tert: [112, 104], sec: [106, 92], prim: [97, 90] },
+      flap: { amp: 56, rate: 5.5, upFold: 0.35, twist: 10, glide: 6 },
+      cells: { prim: 0, sec: 1, gcov: 2, lcov: 2, tert: 1, pcov: 3, mcov: 7 },
+    });
+    const W2 = wing2(false), WA2 = wing2(true);
+    c.anim.wing = W2.wing; c.modelSpec.anim.wing = WA2.wing;
+    const f0 = c.feathers;
+    c.feathers = (rest, md) => {
+      const f = f0(rest, md);
+      f.list = (md ? WA2 : W2).feathers.concat(
+        // a short broad rounded tail under white coverts
+        tailFan('tail', [0, 0.205 * 0.42, -0.124 * 0.42], 12, 0.085, 0.017, 14, -10, 5, { dx: 0.006, dz: 0.002, taper: -0.04, curl: 0.03 }),
+        tailFan('tail', [0, 0.215 * 0.42, -0.108 * 0.42], 6, 0.042, 0.017, 22, 4, 3, { dx: 0.008, taper: 0.15, curl: 0.04 }),
+        crest);
+      f.paint = (u, t, C) => {
+        const kk = Math.floor(u * FNC), s = fract(u * FNC);
+        if (kk === 6) vane(s, t, C, K.yellow, K.yellowLt, hex(0xC8A818));
+        else { vane(s, t, C, K.white, K.shade, hex(0xC8C6BE)); if (kk <= 1 || kk === 5) cmix(C, K.yellowLt, sstep(0.1, 0.6, t) * 0.35); }
+      };
+      f.babyPaint = downFeather(hex(0xF4F2EE), hex(0xFAF8F4), null);
+      return f;
+    };
+    for (const key of ['crest', 'crestHappy', 'crestSleep', 'crestFly']) delete c.anim[key];
+    // round 20 (the cockatoo; no other bird has it): crestFan, the crest's bones and how far each turns up (rad) when it
+    // is raised (happy, calling, coming in to land); flat asleep
+    Object.assign(c.anim, { walk: 0.36, run: 0.9, standPitch: -0.42, waddle: 0.14, lookPeriod: 2.6, lookRate: 5, crestFan: [['crest', 1.5], ['crest2', 1.1], ['crest3', 0.7]] });
+    c.baby.roles = { crest: 'ear', crest2: 'ear', crest3: 'ear' };
+    c.baby.ear = 0.3;
+    c.paint = (P, C) => { cset(C, K.white); cmix(C, K.shade, sstep(-0.2, -0.8, P.ny) * 0.4); if (P.part === 'leg') cset(C, hex(0x6A6A6E)); C.ro = 0.8; };
+    c.babyPaint = (P, C) => { cset(C, P.part === 'leg' ? hex(0xD8B8B0) : hex(0xF0E8E4)); C.ro = 0.95; };
+    c.eyes = [Object.assign(c.eyes[0], { iris: 0x141010, irisR: 0.95, pupilR: 0.7 })];
+    c.accent = c.accent.map((a) => Object.assign(a, a.bone === 'head' ? { col: 0x2E2C2E, babyCol: 0x8A8480 } : { col: 0x6A6A6E }));
+    return scaleBird(c, 1.6);
+  };
+  Object.assign(COLLAR, { sparrow: COLLAR.chickadee, goldfinch: COLLAR.chickadee, bluebird: COLLAR.chickadee, woodpecker: COLLAR.chickadee, budgie: COLLAR.cockatiel, cockatoo: COLLAR.cockatiel });
+  // ===== round 20: small and pet birds (end) =====
 
   // opts.sex ('m' or 'f', round 12): a boy or a girl, with that one's own sculpt and horns where SEX_LOOK says so
   function build(id, opts) {

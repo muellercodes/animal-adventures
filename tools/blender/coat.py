@@ -82,11 +82,15 @@ def color_map(c):
 
 
 out = lambda a: Image.fromarray(np.clip(a[::-1] * 255 + 0.5, 0, 255).astype(np.uint8))
-maps = {'color': f'{SP}-color.webp'}
+# round 20: OWN_COLOR = False: the variant keeps the base's color map and brings only its own settings (a girl
+# sulphur-crested cockatoo differs from the boy only in her eye color, in her json); every other variant has its own
+OWN_COLOR = getattr(S, 'OWN_COLOR', True)
+maps = {'color': f'{SP}-color.webp'} if OWN_COLOR else {}
 cq = S.MAP_QUALITY[0]
 both = lambda a, b: np.concatenate([color_map(a), color_map(b)], 1) if SIDES else color_map(a)
-out(both(col, colm if SIDES else None)).save(os.path.join(WORK, f'{SP}-color.png'))
-Image.open(os.path.join(WORK, f'{SP}-color.png')).save(os.path.join(OUT, maps['color']), 'WEBP', quality=cq, method=6)
+if OWN_COLOR:
+    out(both(col, colm if SIDES else None)).save(os.path.join(WORK, f'{SP}-color.png'))
+    Image.open(os.path.join(WORK, f'{SP}-color.png')).save(os.path.join(OUT, maps['color']), 'WEBP', quality=cq, method=6)
 if BABY:
     maps['babyColor'] = f'{SP}-baby.webp'
     im = out(both(bcol, bcolm if SIDES else None))
