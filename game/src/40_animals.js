@@ -14475,7 +14475,7 @@ void RE_Direct_AA(const in IncidentLight directLight, const in GeometricContext 
         if (f > 0.85) { const t = st.t || 0; for (const r of rays) { q2.setFromAxisAngle(r.disp, Math.sin(t * 27 + r.disp.x * 3) * 0.02 * sstep(0.85, 1, f)); r.b.quaternion.premultiply(q2); } }
       };
     };
-    s0.icon = (R) => (R.age < 0.6 || !R.trainFan ? null : (R.trainFan(1), { size: 2.6, at: [0, 0.62, -0.1], dir: [0.6, 0.2, 1] }));
+    s0.icon = (R) => (R.age < 0.6 || !R.trainFan ? null : (R.trainFan(1), { size: 1.45, at: [0, 0.56, -0.12], dir: [0.6, 0.2, 1] }));
     return scaleBird(dropBird(s0, D, 0.02, 0.12), k);
   };
 

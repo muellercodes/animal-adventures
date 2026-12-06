@@ -3,7 +3,7 @@
  "id": "emu",
  "data": "emu.bin",
  "enc": "deflate",
- "raw": 87000,
+ "raw": 88209,
  "maps": {
   "color": "emu-color.webp",
   "normal": "emu-normal.webp",
@@ -11,17 +11,17 @@
   "fur": "emu-fur.webp",
   "babyNormal": "emu-babynrm.webp"
  },
- "nv": 2536,
- "ntri": 3088,
- "nbv": 2536,
- "nbt": 3088,
+ "nv": 2579,
+ "ntri": 3096,
+ "nbv": 2579,
+ "nbt": 3096,
  "bbox": [
-  -0.237496,
-  -0.002822,
-  -0.486955,
-  0.237496,
-  1.719704,
-  0.435215
+  -0.239308,
+  -0.00407,
+  -0.548522,
+  0.239308,
+  1.719589,
+  0.435125
  ],
  "bones": [
   "hips",
@@ -145,12 +145,12 @@
   "babyLean": 0.22,
   "shade": 0.86,
   "babyOnly": true,
-  "uvm": 1.2095
+  "uvm": 1.2514
  },
- "bdelta": 0.147429,
+ "bdelta": 0.148657,
  "belly": [
   0.0,
-  0.5972,
+  0.555,
   0
  ],
  "srgb": [

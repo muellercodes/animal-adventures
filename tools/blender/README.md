@@ -2288,8 +2288,8 @@ VOXEL=0.005 TRIS=6200 TEX=1024 BLENDER_PY=... python3 tools/blender/make.py emu 
   A slate head, an iridescent green and purple neck over slate, pale rump; the squab has sparse yellow down over gray
   skin (the down's density 0.6). In the game it puffs out its neck (the neck bone fattens, the head keeps its size)
   and bows when happy (`spec.extend`).
-- The emu: the ostrich at 0.74 with its own body: the coat hangs straight down from a parting along the back (a loft
-  with boxy sides, `fbm` streaks that change fast round the body and slowly down it, a ragged lower edge cut by a
+- The emu: the ostrich at 0.74 with its own body, 1.14 times longer: the coat hangs straight down from a parting along
+  the back (a loft with boxy sides, `fbm` streaks that change fast round the body and slowly down it, a ragged lower edge cut by a
   noisy height), a thick neck shaggy with dark feathers, hair-like plumage feathers (`_fshape`: long, narrow,
   pointed, dark tips, a groove down each one's middle for the split shaft), blue skin only at the throat and the face,
   three forward toes, no wing arm and no feather atlas (the game's spec has no blades). The chick: cream with dark
@@ -2300,5 +2300,6 @@ VOXEL=0.005 TRIS=6200 TEX=1024 BLENDER_PY=... python3 tools/blender/make.py emu 
   The emu forwards the ostrich's `uv_regions`, `uv_weight`, `UV_AVERAGE` and `lowpoly_fix`, which `refit.api` does not.
 - Budget (texture memory with mipmaps once the species is used, desktop / phone): turkey 6.39k triangles, 225 KB of
   files (about 301 KB in the page), 10.9 / 7.6 MB, the hen's coat 89 KB, 4.3 / 2.7 MB more when a hen is on screen;
-  pheasant 5.98k, 225 KB (301 KB), 10.9 / 7.6 MB, the hen's coat 72 KB; quail 5.98k, 224 KB (300 KB), 10.9 / 7.6 MB,
-  the hen's coat 53 KB; pigeon 5.96k, 190 KB (255 KB), 9.7 / 6.4 MB; emu 6.19k, 246 KB (329 KB), 13.5 / 5.5 MB.
+  pheasant 5.98k, 223 KB (299 KB), 10.9 / 7.6 MB, the hen's coat 61 KB; quail 5.98k, 224 KB (300 KB), 10.9 / 7.6 MB,
+  the hen's coat 50 KB; pigeon 5.96k, 180 KB (241 KB), 9.7 / 6.4 MB; emu 6.19k, 295 KB (395 KB; its 1024 normal map
+  holds the coat's locks), 13.5 / 5.5 MB. Icons 268 KB for all thirteen. 2 to 8 minutes of Blender each.

@@ -21,7 +21,7 @@ _M = sys.modules[__name__]
 C = refit.load('ostrich', ID + '_base')
 
 # ---------- shape (ostrich units) ----------
-C.BOUNDS = (V(-0.46, -0.002, -0.74), V(0.46, 2.37, 0.66))
+C.BOUNDS = (V(-0.46, -0.002, -0.84), V(0.46, 2.37, 0.66))
 C.PATCHES = [(V(0.0, 2.2, 0.36), V(0.07, 2.36, 0.62), 0.0016), (V(0.0, -0.002, -0.06), V(0.26, 0.09, 0.3), 0.0018)]
 C.MOUTH = V(0, 2.244, 0.586)
 C.TOES = [dict(a=-26, len=0.125, r=0.023, r1=0.016, claw=0.03, clawR=0.011, clawDrop=0.25, n=4), dict(a=0, len=0.155, r=0.027, r1=0.019, claw=0.034, clawR=0.012, clawDrop=0.25, n=4),
@@ -65,7 +65,8 @@ def trunk(P):
     """the rounded body, highest at the rump, its shaggy coat hanging straight down the sides to a ragged edge"""
     Q = mirror(P)
     y = Q[:, 1]
-    d = loft(Q, TRUNK)
+    # (a longer body than the ostrich's for its height: the loft stretched 1.14 times along it about z -0.1)
+    d = loft(Q * V(1, 1, 1 / 1.14) + V(0, 0, -0.1 + 0.1 / 1.14), TRUNK)
     hang = sstep(1.3, 1.0, y)
     d = d - (0.04 * (_strands(Q) - 0.5) + 0.006 * (fbm(Q * 30, 2, 92) - 0.5)) * (0.3 + 0.7 * hang)
     # the ragged lower edge: tufts hang down further here and there
@@ -113,7 +114,7 @@ def drum(P):
 C.trunk, C.neck, C.head, C.bill, C.drum = trunk, neck, head, bill, drum
 C.arm = lambda P: np.full(len(P), 1.0, F)
 C.NECK_KEYS, C.BILL = NECK_KEYS, BILL
-C.TRUNK_BOX = (V(-0.44, 0.76, -0.74), V(0.44, 1.62, 0.5))
+C.TRUNK_BOX = (V(-0.44, 0.66, -0.84), V(0.44, 1.62, 0.56))
 
 
 def uv_regions(P):

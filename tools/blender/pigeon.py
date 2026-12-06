@@ -142,7 +142,7 @@ def detail(P, N, c):
     return h + (0.00003 * sh - 0.00002 * sg) * np.clip(R['tarsus'] + R['toes'], 0, 1)
 
 
-KB = {'skin': hexc(0x8A8890), 'skinPink': hexc(0xB09098), 'yel': hexc(0xD8C870), 'bill': hexc(0x6A5E58), 'leg': hexc(0xB08A88), 'claw': hexc(0x6A5A58)}
+KB = {'skin': hexc(0x5E5C66), 'skinPink': hexc(0x8A7078), 'yel': hexc(0xB89A3A), 'bill': hexc(0x6A5E58), 'leg': hexc(0xB08A88), 'claw': hexc(0x6A5A58)}
 
 
 def paint_baby(P, N, c):
@@ -151,7 +151,7 @@ def paint_baby(P, N, c):
     dn, tip = B.down(Pm, fl, Nm, 0.0007, 72)
     # sparse yellow fluff over gray skin, pinker below
     col = mix(np.tile(KB['skin'], (n, 1)), KB['skinPink'], sstep(-0.2, -0.8, Nm[:, 1]) * 0.6)
-    col = mix(col, KB['yel'], (sstep(0.45, 0.8, dn) * 0.75 + tip * 0.2) * feath)
+    col = mix(col, KB['yel'], (sstep(0.55, 0.85, dn) * 0.7 + tip * 0.15) * feath)
     col = mix(col, KB['bill'], R['bill'])
     lg = np.clip(R['tarsus'] + R['toes'], 0, 1)
     col = mix(col, KB['leg'], lg)
