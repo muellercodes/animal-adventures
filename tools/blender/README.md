@@ -2299,4 +2299,10 @@ BLENDER_PY=... python3 tools/blender/coat.py sparrowf    # and goldfinchf, blueb
   three bones (see the game notes); atlas cell 6 is its long yellow feather. The girl's only difference is her
   reddish brown eye: `cockatoof.py` sets `OWN_COLOR = False` (new in `coat.py`, off for every other variant), so her
   json brings only her settings and the game takes the boy's maps.
-- Budget: see the root README's notes for round 20 and the report.
+- The goldfinch's body is slimmed as the robin's (0.92 across): on the chickadee's full body its folded wings sank
+  into the sides, and a goldfinch's black wings are one of the things it is known by.
+- Budget (`TEX=768`, the robin's map layout: about 11 / 8 MB of texture memory with mipmaps on a desktop / phone once
+  the species and its chicks are on screen, a girl's coat about 4.5 / 2.8 MB more): about 6.0k triangles each; files
+  sparrow 154 KB (girl 42 KB), goldfinch 166 KB (39 KB), bluebird 180 KB (44 KB), woodpecker 138 KB (girl 11 KB: her
+  color map only), budgie 184 KB (37 KB), cockatoo 198 KB (girl: her json only); about a third more inside the page's
+  model files. About 4 to 6 minutes of Blender each on the shared machine.
